@@ -3,7 +3,8 @@
 
 同時：
 - 檢查同一課號在不同系報告中的建議是否一致（合開課必須一起搬）；
-- 為搬動清單補上 classes（合開班級）；
+- 為搬動清單補上 classes（合開班級）與 people（本學期修課人數；選修＜13 人＝《選課辦法》第五條
+  大學部選修最低開課人數，專任教師可放寬為 10 人；搬動後若流失學生可能停開，介面會提醒）；
 - 修正 school.school_new_conflicts（moved_courses＝實際改變的課號數）。
 
 python -m backend.timetable.verify_reports [--scenarios A B AR BR] [--write]
@@ -21,6 +22,7 @@ from .run_school import OUT, parse_time_text
 
 def verify(sc: str, courses, groups, write: bool = False) -> dict:
     units = [u for _, us in groups for u in us]
+    people = {c.id: c.people for c in courses}
     by_ids = {tuple(sorted(u.ids)): u for u in units}
     new_time, new_room, seen, mismatch, unknown = {}, {}, {}, [], 0
     reps = {}
@@ -37,6 +39,7 @@ def verify(sc: str, courses, groups, write: bool = False) -> dict:
                 unknown += 1
                 continue
             m["classes"] = u.classes
+            m["people"] = sum(people.get(i, 0) for i in u.ids)
             sig = (m["to"], m.get("to_room"))
             if k in seen and seen[k] != sig:
                 mismatch.append((k, seen[k], sig))
