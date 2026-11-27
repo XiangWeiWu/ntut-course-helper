@@ -5,7 +5,7 @@ type Eval = { objective: number; retake_score: number; retake_pairs: number; sam
   room_violations: number; class_required_conflicts: number; moved_periods: number;
   class_load_excess: number; room_changes?: number; room_rule_violations?: string[]; class_load: { class: string; grade: number; consec_excess: number; daily_excess: number; worst: number; max_day: number }[]; upper_affected: Record<string, string> };
 type Move = { ids: string[]; name: string; teachers: string[]; rooms: string[]; grade: number; required: boolean; from: string; to: string;
-  to_room?: string | null; time_changed?: boolean; classes?: string[] };
+  to_room?: string | null; time_changed?: boolean; classes?: string[]; depts?: string[] };
 type Conf = { upper: string; upper_grade: number; upper_required: boolean; upper_time: string; lower: string; lower_grade: number;
   lower_time: string; risk: number; alternatives: number; weight: number };
 type Cohort = { grade: number; cohort: number; standard: string | null; note?: string; required?: number; credits?: number;
@@ -40,6 +40,22 @@ export default function Optimize() {
     setR(null); setErr("");
     get<Report>(`/api/timetable/${encodeURIComponent(dept)}?scenario=${scen}`).then(setR).catch((e) => setErr(String(e)));
   }, [dept, scen]);
+
+  const [tq, setTq] = useState("");
+  const [tres, setTres] = useState<{ name: string; scenario: string; moves: Move[] } | null>(null);
+  const [terr, setTerr] = useState("");
+  const searchTeacher = () => {
+    const q = tq.trim();
+    if (!q) { setTres(null); return; }
+    setTerr("");
+    get<{ name: string; scenario: string; moves: Move[] }>(`/api/timetable/teacher?name=${encodeURIComponent(q)}&scenario=${scen}`)
+      .then(setTres).catch((e) => setTerr(String(e)));
+  };
+  useEffect(() => {          // 輸入或切換方案時自動查詢（延遲 300ms）
+    const t = setTimeout(searchTeacher, 300);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tq, scen]);
 
   const b = r?.before, a = r?.after;
   const conf = r ? (showBefore ? r.conflicts_before : r.conflicts_after) : [];
@@ -95,6 +111,23 @@ export default function Optimize() {
           <p className="muted">結構性限制：低年級必修若已佔滿大部分平日日間節次，任何排法都無法讓所有高年級課完全避開；
             剩下的衝堂需要靠「同名課在其他時段另開一班」、夜間或週六時段，或調整課程標準的學期安排來解決。</p>
         </>}
+      </section>
+
+      <section className="card">
+        <h2>老師查詢：我的課會被搬到哪裡？</h2>
+        <div className="row">
+          <input value={tq} onChange={(e) => setTq(e.target.value)} onKeyDown={(e) => e.key === "Enter" && searchTeacher()} placeholder="輸入老師姓名" />
+          <button className="btn primary" onClick={searchTeacher}>查詢</button>
+          <span className="muted">跨所有系所，依上方選擇的方案（{scen}）顯示</span>
+        </div>
+        {terr && <p className="err">{terr}</p>}
+        {tres && (tres.moves.length ? <div className="scroll"><table><thead><tr><th>課名</th><th>課號</th><th>系所</th><th>班級</th><th>教師</th><th>原時段</th><th>建議時段</th><th>建議教室</th></tr></thead>
+          <tbody>{tres.moves.map((m) => <tr key={m.ids.join()}><td>{m.name}</td><td className="muted">{m.ids.join("/")}</td><td>{(m.depts ?? []).join("、")}</td>
+            <td>{m.classes?.length ? m.classes.join("、") : <span className="muted">—</span>}</td><td>{m.teachers.join("、")}</td><td>{m.from}</td>
+            <td>{m.time_changed === false ? <span className="muted">不變</span> : <b>{m.to}</b>}</td>
+            <td>{m.to_room ? <b>{m.to_room}</b> : <span className="muted">不變</span>}</td></tr>)}</tbody></table></div>
+          : <p className="muted">在此方案下，查無「{tres.name}」被建議搬動的課。</p>)}
+        <p className="muted">「建議教室」僅在勾選「允許換教室」時才會有變動。實際採用前仍需與系辦確認。</p>
       </section>
 
       {r && b && a && <section className="card">

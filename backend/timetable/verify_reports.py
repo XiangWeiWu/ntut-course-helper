@@ -1,0 +1,81 @@
+"""發布前的獨立複驗：只讀 reports/timetable/{系}_{情境}.json（網站實際顯示的內容），
+重建全校新課表，再跑一次全校教師／教室撞期檢查，不使用最佳化模型的任何輸出物件。
+
+同時：
+- 檢查同一課號在不同系報告中的建議是否一致（合開課必須一起搬）；
+- 為搬動清單補上 classes（合開班級）；
+- 修正 school.school_new_conflicts（moved_courses＝實際改變的課號數）。
+
+python -m backend.timetable.verify_reports [--scenarios A B AR BR] [--write]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+
+from backend.ingest.load import load_term
+
+from .check import school_groups, school_new_conflicts
+from .run_school import OUT, parse_time_text
+
+
+def verify(sc: str, courses, groups, write: bool = False) -> dict:
+    units = [u for _, us in groups for u in us]
+    by_ids = {tuple(sorted(u.ids)): u for u in units}
+    new_time, new_room, seen, mismatch, unknown = {}, {}, {}, [], 0
+    reps = {}
+    for d, _ in groups:
+        p = OUT / f"{d}_{sc}.json"
+        if not p.exists():
+            continue
+        rep = json.loads(p.read_text(encoding="utf-8"))
+        reps[d] = (p, rep)
+        for m in rep.get("moves", []):
+            k = tuple(sorted(m["ids"]))
+            u = by_ids.get(k)
+            if u is None:
+                unknown += 1
+                continue
+            m["classes"] = u.classes
+            sig = (m["to"], m.get("to_room"))
+            if k in seen and seen[k] != sig:
+                mismatch.append((k, seen[k], sig))
+            seen[k] = sig
+            if m.get("time_changed", True):
+                new_time[u.uid] = parse_time_text(m["to"])
+            if m.get("to_room"):
+                new_room[u.uid] = m["to_room"]
+    conf = school_new_conflicts(courses, units, new_time, new_room)
+    out = {"scenario": sc, "reports": len(reps), "moved_units": len(seen), "unknown_moves": unknown,
+           "cross_dept_mismatch": len(mismatch), "school_new_conflicts": conf}
+    if write:
+        for p, rep in reps.values():
+            if "school" in rep:
+                rep["school"]["school_new_conflicts"] = conf
+            p.write_text(json.dumps(rep, ensure_ascii=False), encoding="utf-8")
+        sp = OUT / f"school_{sc}.json"
+        if sp.exists():
+            head = json.loads(sp.read_text(encoding="utf-8"))
+            head["school_new_conflicts"] = conf
+            sp.write_text(json.dumps(head, ensure_ascii=False, indent=1), encoding="utf-8")
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--scenarios", nargs="*", default=["A", "B", "AR", "BR"])
+    ap.add_argument("--write", action="store_true")
+    a = ap.parse_args()
+    courses = list(load_term(115, 1))
+    groups = school_groups(courses)
+    bad = False
+    for sc in a.scenarios:
+        r = verify(sc, courses, groups, a.write)
+        print(r, flush=True)
+        c = r["school_new_conflicts"]
+        bad |= bool(c["teacher"] or c["room"] or r["cross_dept_mismatch"] or r["unknown_moves"])
+    raise SystemExit(1 if bad else 0)
+
+
+if __name__ == "__main__":
+    main()

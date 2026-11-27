@@ -100,6 +100,15 @@ async function simRun(r: any) {
 export async function staticRequest(method: "GET" | "POST", url: string, body?: any): Promise<any> {
   const u = new URL(url, "http://x");
   const p = u.searchParams;
+  if (method === "GET" && u.pathname === "/api/timetable/teacher") {
+    const sc = ["A", "B", "AR", "BR"].includes(p.get("scenario") ?? "") ? p.get("scenario")! : "A";
+    const q = (p.get("name") ?? "").replace(/\s+/g, "");
+    const idx: Record<string, any[]> = await load(`timetable/teacher_${sc}.json`);
+    const seen = new Set<string>(), moves: any[] = [];
+    if (q) for (const [t, ms] of Object.entries(idx)) if (t.replace(/\s+/g, "").includes(q))
+      for (const m of ms) { const k = m.ids.join("/"); if (!seen.has(k)) { seen.add(k); moves.push(m); } }
+    return { scenario: sc, name: p.get("name") ?? "", moves };
+  }
   const tt = u.pathname.match(/^\/api\/timetable\/(.+)$/);
   if (method === "GET" && tt) {
     const name = decodeURIComponent(tt[1]);

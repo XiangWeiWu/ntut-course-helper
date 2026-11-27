@@ -330,7 +330,10 @@ def school_new_conflicts(courses: list[Course], units: list[Unit], new_time: dic
                 if (S[a] & S[b]) - kept:
                     room += 1
                     ex.append(f"教室 {rm}：{a}×{b}")
-    return {"teacher": teacher, "room": room, "moved_courses": len(moved), "examples": ex[:10]}
+    changed = {i for i in moved if S[i] != O[i] or room1[i] != room0[i]}
+    # moved_courses：實際改了時段或教室的課號；checked_courses：可搬（納入比對）的課號
+    return {"teacher": teacher, "room": room, "moved_courses": len(changed), "checked_courses": len(moved),
+            "examples": ex[:10]}
 
 
 def all_depts(courses: list[Course]) -> list[str]:

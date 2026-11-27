@@ -78,6 +78,11 @@ def export_timetable():
     dst.mkdir(parents=True, exist_ok=True)
     for f in src.glob("*.json"):
         shutil.copy(f, dst / f.name)
+    from backend.timetable.teacher_index import build_index
+    for sc in ("A", "B", "AR", "BR"):
+        if any(src.glob(f"*_{sc}.json")):
+            (dst / f"teacher_{sc}.json").write_text(
+                json.dumps(build_index(src, sc), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print("timetable", len(list(dst.glob("*.json"))), "files")
 
 

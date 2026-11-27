@@ -273,6 +273,7 @@ def dept_conflicts(dept: str, year: int = 115, sem: int = 1):
 
 
 _tt_cache: dict = {}
+_tt_teacher_cache: dict = {}
 
 
 @app.get("/api/timetable/summary")
@@ -281,6 +282,17 @@ def timetable_summary():
     if not p.exists():
         raise HTTPException(404, "尚未產生，請執行 python -m backend.timetable.run_all")
     return json.loads(p.read_text(encoding="utf-8"))
+
+
+@app.get("/api/timetable/teacher")
+def timetable_teacher(name: str = Query("", max_length=40), scenario: str = Query("A", pattern="^(A|B|AR|BR)$")):
+    """老師查詢：該老師在全校最佳化建議中會被搬動的所有課（跨系合併）。"""
+    from backend.timetable.teacher_index import build_index, search
+    d = ROOT / "reports" / "timetable"
+    key = (scenario, max((f.stat().st_mtime for f in d.glob(f"*_{scenario}.json")), default=0))
+    if _tt_teacher_cache.get("key") != key:
+        _tt_teacher_cache.update(key=key, index=build_index(d, scenario))
+    return {"scenario": scenario, "name": name, "moves": search(_tt_teacher_cache["index"], name)}
 
 
 @app.get("/api/timetable/{dept}")
