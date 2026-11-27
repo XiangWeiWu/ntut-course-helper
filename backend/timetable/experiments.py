@@ -155,7 +155,7 @@ def equity(scenarios=("A", "B", "AR", "BR"), report_dir=None, write=True):
 
 
 def keep_option_run(sc: str, tl: float):
-    """加上 keep_option（最壞情況保證）重跑全校流程，結果寫到 reports/experiments/keep_option/，不覆蓋網站資料。"""
+    """加上 keep_option（最壞情況保證）重跑全校流程，結果寫到 reports/experiments/keep_option_{時限秒數}/，不覆蓋網站資料。"""
     from backend.sim.engine import clean
     from .check import build_report
     from .run_school import improve, load_hints
@@ -170,7 +170,7 @@ def keep_option_run(sc: str, tl: float):
     r = improve(sc, r, groups, courses, keep_option=True)
     units = [u for _, us in groups for u in us]
     conf = school_new_conflicts(courses, units, r["new_time"], r["new_room"])
-    d_out = OUT / "keep_option"
+    d_out = OUT / f"keep_option_{int(tl)}"
     d_out.mkdir(parents=True, exist_ok=True)
     reports = {d: build_report(d, us, r, courses, sc) for d, us in groups}
     for d, rep in reports.items():
