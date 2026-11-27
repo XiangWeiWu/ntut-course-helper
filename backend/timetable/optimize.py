@@ -1,6 +1,6 @@
 """系所排課最佳化（OR-Tools CP-SAT）。
 
-硬限制（不新增衝突）：搬動後不得「新增」教師撞期、教室撞期（單一教室的課）、同班必修互相衝堂、本班選修與本班必修衝堂。
+硬限制（不新增衝突）：搬動後不得「新增」教師撞期、教室撞期（單一教室的課）、同班的兩門課（必修或選修）互相衝堂。
   現況中已存在的重疊一律保留、不視為錯誤——資料無法區分「真的排錯」與刻意安排
   （例：設計工作室 8–11 位老師同時段分組授課、英文系同名平行班或分流課程同時開）。
 目標（最小化，與 check.evaluate 定義相同）：
@@ -70,12 +70,13 @@ def build_pairs(units: list[Unit], courses_by_id: dict[str, Course], alt: dict[s
 
 def conflict_neighbors(u: Unit, other_teachers: list[str], other_rooms: list[str], other_classes: list[str],
                        other_required: bool, use_rooms: bool = True) -> bool:
-    """兩個場次是否「不可同時上課」：共用教師、共用（單一）教室，或同班且至少一門是必修
-    （必修×必修、本班選修×本班必修：原課表全校只有 5 組後者，顯示各系實務上避免；
-    對應 ITC2007 課程標準模型「同一課程群組不可重疊」的硬限制。選修×選修仍允許）。
+    """兩個場次是否「不可同時上課」：共用教師、共用（單一）教室，或開給同一班（必修、選修皆同）。
+    同班的兩門課重疊，該班學生只能擇一：原課表全校「選修×必修」只有 5 組、「選修×選修」只有 22 組，
+    顯示各系實務上避免；對應 ITC2007 課程標準模型「同一課程群組（curriculum）不可重疊」的硬限制。
+    （早期版本只禁止必修×必修，結果最佳化新增約 95 組選修×必修、90 組選修×選修重疊。）
     use_rooms=False：教室改由「教室指派」的限制處理（允許換教室時）。"""
     return bool(set(u.teachers) & set(other_teachers) or (use_rooms and set(u.room_keys) & set(other_rooms))
-                or ((u.required or other_required) and set(u.classes) & set(other_classes)))
+                or set(u.classes) & set(other_classes))
 
 
 def fixed_blockers(u: Unit, units: list[Unit], courses: list[Course], mov_ids: set[str], movable_uids: set[str],

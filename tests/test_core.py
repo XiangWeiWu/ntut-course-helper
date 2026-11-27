@@ -443,3 +443,19 @@ def test_elective_cannot_newly_clash_with_own_class_required():
     assert r["after"]["same_grade_pairs"] == 0
     assert not any(m["name"] == "高等選修" and m["to"] == "三56" for m in r["moves"])
     assert abs(r["model_objective"] - r["checker_objective"]) < 0.05
+
+
+def test_elective_cannot_newly_clash_with_own_class_elective():
+    """同上，但佔用唯一空檔的是本班另一門選修 → 也不可搬去（同班兩門課重疊，學生只能擇一）。"""
+    full = {d: ["1", "2", "3", "4", "5", "6", "7", "8", "9"] for d in ["mon", "tue", "thu", "fri"]}
+    full["wed"] = ["1", "2", "3", "4", "7", "8", "9"]
+    cs = [
+        _c("1", "微積分", ["測試一"], "●", {"mon": ["1", "2"]}, "甲", "R1"),
+        _c("2", "高等選修", ["測試三"], "★", {"mon": ["1", "2"]}, "乙", "R2"),
+        _c("3", "另一門選修", ["測試三"], "★", {"wed": ["5", "6"]}, "丙", "R3"),
+        _c("4", "他系課", ["其他二"], "★", full, "乙", "R9"),
+        _c("5", "他系課二", ["其他四"], "★", full, "丙", "R8"),
+    ]
+    r = report("測試", cs, "A", 10)
+    assert r["after"]["class_required_conflicts"] == 0
+    assert not any(m["name"] == "高等選修" and m["to"] == "三56" for m in r["moves"])

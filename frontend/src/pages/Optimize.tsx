@@ -79,7 +79,7 @@ export default function Optimize() {
         <p className="note">
           <b>全校聯合最佳化</b>：所有系所在同一個模型中一起排，跨系的老師、教室不會互撞；課只會搬到該老師原本有課的星期。
           以 115-1 實際課表為起點，建議「搬動哪些課到哪個時段」，讓<b>高年級的課盡量不和低年級必修衝堂</b>（被當的學生才能重修），
-          同時保證<b>不新增教師撞期、教室撞期、同班必修衝堂，也不讓本班選修撞本班必修</b>（現況已存在的重疊一律保留：資料無法區分排錯與刻意安排，例如設計工作室多位老師同時段分組、平行班同時開）。低年級必修依「重修風險」加權：課程與教師的歷年退選率（經收縮估計；退選≠被當，僅為代理指標），
+          同時保證<b>不新增教師撞期、教室撞期、同班衝堂</b>（開給同一班的課，必修與選修都不互撞）（現況已存在的重疊一律保留：資料無法區分排錯與刻意安排，例如設計工作室多位老師同時段分組、平行班同時開）。低年級必修依「重修風險」加權：課程與教師的歷年退選率（經收縮估計；退選≠被當，僅為代理指標），
           若全校另有其他時段開同名課（可改選他班），權重按時段數降低。
         </p>
         <div className="row">
@@ -104,7 +104,7 @@ export default function Optimize() {
           <div className="row">
             <Dot ok={a.teacher_violations === 0} label={`新增教師撞期 ${a.teacher_violations}`} />
             <Dot ok={a.room_violations === 0} label={`新增教室撞期 ${a.room_violations}`} />
-            <Dot ok={a.class_required_conflicts === 0} label={`新增同班衝堂（必修×必修、選修×必修） ${a.class_required_conflicts}`} />
+            <Dot ok={a.class_required_conflicts === 0} label={`新增同班衝堂（必修、選修皆計） ${a.class_required_conflicts}`} />
             {r.school && <Dot ok={r.school.school_new_conflicts.teacher + r.school.school_new_conflicts.room === 0}
               label={`全校同時採用：跨系新增教師撞期 ${r.school.school_new_conflicts.teacher}、教室撞期 ${r.school.school_new_conflicts.room}`} />}
             {r.rooms_enabled && <Dot ok={!(a.room_rule_violations ?? []).length} label={`換教室 ${a.room_changes ?? 0} 門，違反規則 ${(a.room_rule_violations ?? []).length}`} />}
