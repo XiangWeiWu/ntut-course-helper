@@ -1,0 +1,25 @@
+{
+ "scenario": "A",
+ "time_limit": 300.0,
+ "status": "FEASIBLE+LNS",
+ "seconds": 478.8,
+ "model_objective": 1537.64,
+ "lns_gain": 14.98,
+ "bound": 1396.62,
+ "keep_option_constraints": 467,
+ "checker_objective_sum": 1522.75,
+ "retake_after": 1215.45,
+ "school_new_conflicts": {
+  "teacher": 0,
+  "room": 0,
+  "moved_courses": 293,
+  "checked_courses": 501
+ },
+ "equity": {
+  "more": 341,
+  "fewer": 57,
+  "zero_after": 123,
+  "zero_resolved": 90,
+  "zero_new": []
+ }
+}
