@@ -6,10 +6,14 @@ gap：同一情境下比較
   E3 全校聯合（限老師授課日、禁止跨系新增撞期）＝ reports/timetable/school_{情境}.json
   每次都記錄 CP-SAT 證明的下界（bound），用來區分「限制造成的代價」與「時限內沒找到最佳解」。
 sens：把 W_LOAD、W_MOVE 各乘 0.5／2，看重修衝堂分數、班級負擔、搬動節次怎麼變。
+equity：從學生角度檢查（不重跑最佳化，只讀 reports/timetable 的各系報告）：每個 2 年級以上的班 × 同系低年級必修，
+  該班學生重修時「全校同名課中不與本班必修衝堂」的班數，現況 vs 各方案；特別列出「原本有班可修、方案後 0 班」的組合。
+  目標函數是「逐對衝堂 × 權重 ÷ 他班時段數」的總和（功利式代理指標），不保證每一組都至少留一班（最壞情況）。
 
 python -m backend.timetable.experiments gap --scenario A --time-limit 20
 python -m backend.timetable.experiments sens --depts 工管 資工 電機 機械 化工 --time-limit 20
 python -m backend.timetable.experiments global-bound --scenario A --time-limit 300
+python -m backend.timetable.experiments equity
 """
 from __future__ import annotations
 
@@ -108,15 +112,73 @@ def sens(depts: list[str], tl: float, sc: str = "B"):
     (OUT / f"sens_{sc}.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
+def equity(scenarios=("A", "B", "AR", "BR")):
+    from backend.sim.population import all_home_classes
+    from .run_school import parse_time_text
+    courses = list(load_term(*CURRENT_TERM))
+    by_id = {c.id: c for c in courses}
+    groups = school_groups(courses)
+    sl = lambda t: {(d, p) for d, ps in t.items() for p in ps}
+    by_name: dict[str, list[str]] = {}
+    for c in courses:
+        if c.mask and c.people > 0:
+            by_name.setdefault(c.name, []).append(c.id)
+    classes = all_home_classes(courses)
+    combos = []
+    for C in classes:
+        if C.grade < 2:
+            continue
+        own = set(C.required)
+        lower = sorted({by_id[i].name for L in classes if L.dept == C.dept and L.grade < C.grade
+                        for i in L.required if i in by_id})
+        for n in lower:
+            secs = [i for i in by_name.get(n, []) if i not in own]
+            if secs:
+                combos.append((C, n, secs))
+
+    def free(tm):
+        out = []
+        for C, n, secs in combos:
+            req = set().union(*[sl(tm[i]) for i in C.required if i in tm])
+            out.append(sum(not (sl(tm[i]) & req) for i in secs))
+        return out
+
+    base_tm = {c.id: c.time for c in courses}
+    base = free(base_tm)
+    res = {"combos": len(combos), "zero_now": sum(x == 0 for x in base), "scenarios": {}}
+    for sc in scenarios:
+        tm = dict(base_tm)
+        for d, _ in groups:
+            p = ROOT / "reports" / "timetable" / f"{d}_{sc}.json"
+            if p.exists():
+                for m in json.loads(p.read_text(encoding="utf-8"))["moves"]:
+                    if m.get("time_changed", True):
+                        for i in m["ids"]:
+                            tm[i] = parse_time_text(m["to"])
+        f = free(tm)
+        res["scenarios"][sc] = {
+            "more": sum(b > a for a, b in zip(base, f)), "fewer": sum(b < a for a, b in zip(base, f)),
+            "zero_after": sum(x == 0 for x in f), "zero_resolved": sum(a == 0 < b for a, b in zip(base, f)),
+            "zero_new": [{"class": combos[k][0].name, "course": combos[k][1], "before": base[k]}
+                         for k in range(len(f)) if f[k] == 0 < base[k]]}
+        r = res["scenarios"][sc]
+        print(sc, {k: (len(v) if isinstance(v, list) else v) for k, v in r.items()}, flush=True)
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "equity.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+    return res
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["gap", "sens", "global-bound"])
+    ap.add_argument("cmd", choices=["gap", "sens", "global-bound", "equity"])
     ap.add_argument("--scenario", default="A")
     ap.add_argument("--time-limit", type=float, default=20)
     ap.add_argument("--depts", nargs="*", default=["工管", "資工", "電機", "機械", "化工"])
     a = ap.parse_args()
     if a.cmd == "gap":
         gap(a.scenario, a.time_limit)
+    elif a.cmd == "equity":
+        equity()
     elif a.cmd == "sens":
         sens(a.depts, a.time_limit, a.scenario)
     else:

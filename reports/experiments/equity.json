@@ -1,0 +1,408 @@
+{
+ "combos": 1330,
+ "zero_now": 213,
+ "scenarios": {
+  "A": {
+   "more": 358,
+   "fewer": 98,
+   "zero_after": 127,
+   "zero_resolved": 109,
+   "zero_new": [
+    {
+     "class": "互動三",
+     "course": "大學入門",
+     "before": 9
+    },
+    {
+     "class": "光電二",
+     "course": "物理實驗",
+     "before": 2
+    },
+    {
+     "class": "分子三",
+     "course": "有機化學",
+     "before": 2
+    },
+    {
+     "class": "化工二丙",
+     "course": "大學入門與工程倫理",
+     "before": 13
+    },
+    {
+     "class": "化工二甲",
+     "course": "大學入門與工程倫理",
+     "before": 13
+    },
+    {
+     "class": "土木三甲",
+     "course": "材料力學",
+     "before": 2
+    },
+    {
+     "class": "土木三甲",
+     "course": "測量實習(一)",
+     "before": 1
+    },
+    {
+     "class": "工管三乙",
+     "course": "成本會計",
+     "before": 1
+    },
+    {
+     "class": "工管三乙",
+     "course": "統計學(一)實習",
+     "before": 1
+    },
+    {
+     "class": "工設四",
+     "course": "室內設計原理",
+     "before": 1
+    },
+    {
+     "class": "智動四",
+     "course": "動力學",
+     "before": 2
+    },
+    {
+     "class": "智動四",
+     "course": "機械基礎實習(一)",
+     "before": 1
+    },
+    {
+     "class": "智動四",
+     "course": "氣液壓學及實習",
+     "before": 1
+    },
+    {
+     "class": "智動四",
+     "course": "英語聽力(一)",
+     "before": 1
+    },
+    {
+     "class": "智動四",
+     "course": "計算機概論",
+     "before": 1
+    },
+    {
+     "class": "材資三乙",
+     "course": "結晶學",
+     "before": 1
+    },
+    {
+     "class": "機械三乙",
+     "course": "人工智慧與計算機程式實習",
+     "before": 1
+    },
+    {
+     "class": "機械二乙",
+     "course": "專業基礎實習(一)",
+     "before": 2
+    },
+    {
+     "class": "機械二甲",
+     "course": "專業基礎實習(一)",
+     "before": 1
+    },
+    {
+     "class": "機電二",
+     "course": "工程圖學",
+     "before": 2
+    },
+    {
+     "class": "車輛二",
+     "course": "程式設計與人工智慧(一)",
+     "before": 2
+    },
+    {
+     "class": "電子二乙",
+     "course": "計算機概論",
+     "before": 1
+    },
+    {
+     "class": "電機二乙",
+     "course": "數位邏輯設計",
+     "before": 1
+    }
+   ]
+  },
+  "B": {
+   "more": 405,
+   "fewer": 121,
+   "zero_after": 99,
+   "zero_resolved": 132,
+   "zero_new": [
+    {
+     "class": "互動四",
+     "course": "基本設計(一)",
+     "before": 1
+    },
+    {
+     "class": "分子三",
+     "course": "有機化學",
+     "before": 2
+    },
+    {
+     "class": "化工二丙",
+     "course": "化學與生物實習",
+     "before": 1
+    },
+    {
+     "class": "化工二丙",
+     "course": "大學入門與工程倫理",
+     "before": 13
+    },
+    {
+     "class": "土木三甲",
+     "course": "混凝土實驗",
+     "before": 1
+    },
+    {
+     "class": "工管三乙",
+     "course": "成本會計",
+     "before": 1
+    },
+    {
+     "class": "工管三乙",
+     "course": "統計學(一)實習",
+     "before": 1
+    },
+    {
+     "class": "工管三甲",
+     "course": "成本會計",
+     "before": 1
+    },
+    {
+     "class": "智動三",
+     "course": "職場實務(一)",
+     "before": 1
+    },
+    {
+     "class": "智動二",
+     "course": "生涯規劃",
+     "before": 1
+    },
+    {
+     "class": "智動四",
+     "course": "動力學",
+     "before": 2
+    },
+    {
+     "class": "智動四",
+     "course": "微積分及演練",
+     "before": 1
+    },
+    {
+     "class": "材資二乙",
+     "course": "化學實習",
+     "before": 1
+    },
+    {
+     "class": "機械三乙",
+     "course": "人工智慧與計算機程式實習",
+     "before": 1
+    },
+    {
+     "class": "機械二甲",
+     "course": "專業基礎實習(一)",
+     "before": 1
+    },
+    {
+     "class": "機電二",
+     "course": "工程圖學",
+     "before": 2
+    },
+    {
+     "class": "電子二甲",
+     "course": "計算機概論",
+     "before": 2
+    },
+    {
+     "class": "電機二甲",
+     "course": "微積分及演練",
+     "before": 1
+    }
+   ]
+  },
+  "AR": {
+   "more": 356,
+   "fewer": 90,
+   "zero_after": 123,
+   "zero_resolved": 107,
+   "zero_new": [
+    {
+     "class": "互動三",
+     "course": "大學入門",
+     "before": 9
+    },
+    {
+     "class": "光電二",
+     "course": "物理實驗",
+     "before": 2
+    },
+    {
+     "class": "化工三丙",
+     "course": "大學入門與工程倫理",
+     "before": 14
+    },
+    {
+     "class": "化工二丙",
+     "course": "大學入門與工程倫理",
+     "before": 13
+    },
+    {
+     "class": "化工四丙",
+     "course": "人工智慧概論與計算機程式",
+     "before": 1
+    },
+    {
+     "class": "工管三乙",
+     "course": "成本會計",
+     "before": 1
+    },
+    {
+     "class": "工設四",
+     "course": "室內設計原理",
+     "before": 1
+    },
+    {
+     "class": "智動四",
+     "course": "動力學",
+     "before": 2
+    },
+    {
+     "class": "智動四",
+     "course": "職場實務(一)",
+     "before": 1
+    },
+    {
+     "class": "智動四",
+     "course": "英語會話(一)",
+     "before": 1
+    },
+    {
+     "class": "智動四",
+     "course": "英語聽力(一)",
+     "before": 1
+    },
+    {
+     "class": "智動四",
+     "course": "計算機概論",
+     "before": 1
+    },
+    {
+     "class": "材資三乙",
+     "course": "物理化學",
+     "before": 1
+    },
+    {
+     "class": "材資三甲",
+     "course": "物理化學",
+     "before": 1
+    },
+    {
+     "class": "機電二",
+     "course": "工程圖學",
+     "before": 2
+    },
+    {
+     "class": "機電二",
+     "course": "電工原理及實驗",
+     "before": 1
+    },
+    {
+     "class": "車輛二",
+     "course": "程式設計與人工智慧(一)",
+     "before": 2
+    }
+   ]
+  },
+  "BR": {
+   "more": 424,
+   "fewer": 115,
+   "zero_after": 90,
+   "zero_resolved": 139,
+   "zero_new": [
+    {
+     "class": "互動四",
+     "course": "基本設計(一)",
+     "before": 1
+    },
+    {
+     "class": "化工三丙",
+     "course": "質能均衡",
+     "before": 2
+    },
+    {
+     "class": "化工二乙",
+     "course": "化學",
+     "before": 1
+    },
+    {
+     "class": "化工四乙",
+     "course": "人工智慧概論與計算機程式",
+     "before": 2
+    },
+    {
+     "class": "工管三乙",
+     "course": "統計學(一)實習",
+     "before": 1
+    },
+    {
+     "class": "工管三甲",
+     "course": "成本會計",
+     "before": 1
+    },
+    {
+     "class": "工設四",
+     "course": "室內設計原理",
+     "before": 1
+    },
+    {
+     "class": "智動四",
+     "course": "動力學",
+     "before": 2
+    },
+    {
+     "class": "智動四",
+     "course": "微積分及演練",
+     "before": 1
+    },
+    {
+     "class": "材資三乙",
+     "course": "結晶學",
+     "before": 1
+    },
+    {
+     "class": "機械二甲",
+     "course": "專業基礎實習(一)",
+     "before": 1
+    },
+    {
+     "class": "機電二",
+     "course": "工程圖學",
+     "before": 2
+    },
+    {
+     "class": "機電二",
+     "course": "物理",
+     "before": 1
+    },
+    {
+     "class": "能源二",
+     "course": "物理實驗",
+     "before": 1
+    },
+    {
+     "class": "車輛二",
+     "course": "程式設計與人工智慧(一)",
+     "before": 2
+    },
+    {
+     "class": "電機二甲",
+     "course": "微積分及演練",
+     "before": 1
+    }
+   ]
+  }
+ }
+}
