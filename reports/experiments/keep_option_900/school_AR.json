@@ -1,0 +1,25 @@
+{
+ "scenario": "AR",
+ "time_limit": 900.0,
+ "status": "FEASIBLE+LNS",
+ "seconds": 1134.6,
+ "model_objective": 1457.67,
+ "lns_gain": 9.08,
+ "bound": 1316.72,
+ "keep_option_constraints": 498,
+ "checker_objective_sum": 1448.66,
+ "retake_after": 1132.86,
+ "school_new_conflicts": {
+  "teacher": 0,
+  "room": 0,
+  "moved_courses": 316,
+  "checked_courses": 501
+ },
+ "equity": {
+  "more": 352,
+  "fewer": 61,
+  "zero_after": 120,
+  "zero_resolved": 93,
+  "zero_new": []
+ }
+}

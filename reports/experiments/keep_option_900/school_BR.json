@@ -1,0 +1,25 @@
+{
+ "scenario": "BR",
+ "time_limit": 900.0,
+ "status": "FEASIBLE+LNS",
+ "seconds": 1190.9,
+ "model_objective": 1413.35,
+ "lns_gain": 51.95,
+ "bound": 874.39,
+ "keep_option_constraints": 695,
+ "checker_objective_sum": 1361.57,
+ "retake_after": 1025.72,
+ "school_new_conflicts": {
+  "teacher": 0,
+  "room": 0,
+  "moved_courses": 466,
+  "checked_courses": 736
+ },
+ "equity": {
+  "more": 410,
+  "fewer": 103,
+  "zero_after": 82,
+  "zero_resolved": 131,
+  "zero_new": []
+ }
+}
