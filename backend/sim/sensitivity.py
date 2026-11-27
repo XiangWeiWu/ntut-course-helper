@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 from dataclasses import replace
 
+from backend.config import CURRENT_TERM
 from backend.ingest.load import ROOT, load_term
 from .calibrate import load_alpha
 from .engine import SimConfig, clean, run_once
@@ -14,7 +15,7 @@ def _avg(acc, k):
     return round(sum(r[k] for r in acc) / len(acc), 4)
 
 
-def grid(year=115, sem=1, seeds=3):
+def grid(year=CURRENT_TERM[0], sem=CURRENT_TERM[1], seeds=3):
     courses = list(load_term(year, sem))
     alpha = load_alpha(year, sem)
     rows = []

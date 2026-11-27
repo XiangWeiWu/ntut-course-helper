@@ -17,6 +17,7 @@ import argparse
 import json
 import time
 
+from backend.config import CURRENT_TERM
 from backend.ingest.load import ROOT, load_term
 
 from . import optimize
@@ -56,7 +57,7 @@ def per_dept(sc: str, courses, groups, tl: float, keep_days: bool, depts=None) -
 
 
 def gap(sc: str, tl: float):
-    courses = list(load_term(115, 1))
+    courses = list(load_term(*CURRENT_TERM))
     groups = school_groups(courses)
     out = {"scenario": sc}
     for kd in (False, True):
@@ -75,7 +76,7 @@ def gap(sc: str, tl: float):
 
 def global_bound(sc: str, tl: float):
     """全校模型（不加初始解、不做輪流改善）跑一次，只為取得 CP-SAT 下界。"""
-    courses = list(load_term(115, 1))
+    courses = list(load_term(*CURRENT_TERM))
     groups = school_groups(courses)
     t0 = time.time()
     r = optimize.solve_units(groups, courses, sc[0], tl, rooms=sc.endswith("R"))
@@ -87,7 +88,7 @@ def global_bound(sc: str, tl: float):
 
 
 def sens(depts: list[str], tl: float, sc: str = "B"):
-    courses = list(load_term(115, 1))
+    courses = list(load_term(*CURRENT_TERM))
     groups = school_groups(courses)
     W0 = {"W_LOAD": optimize.W_LOAD, "W_MOVE": optimize.W_MOVE}
     runs = [("基準", {})] + [(f"{k}×{f}", {k: W0[k] * f}) for k in W0 for f in (0.5, 2)]

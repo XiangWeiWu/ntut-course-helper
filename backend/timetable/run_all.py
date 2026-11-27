@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 
+from backend.config import CURRENT_TERM
 from backend.ingest.load import ROOT, load_term
 from backend.sim.engine import clean
 from .check import all_depts, report
@@ -17,7 +18,7 @@ def main():
     ap.add_argument("--time-limit", type=float, default=20.0)
     ap.add_argument("--depts", nargs="*")
     a = ap.parse_args()
-    cs = list(load_term(115, 1))
+    cs = list(load_term(*CURRENT_TERM))
     OUT.mkdir(parents=True, exist_ok=True)
     summary = []
     for d in a.depts or all_depts(cs):

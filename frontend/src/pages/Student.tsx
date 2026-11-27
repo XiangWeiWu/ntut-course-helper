@@ -1,3 +1,4 @@
+import { useTerm } from "../term";
 import { useEffect, useMemo, useState } from "react";
 import { get, post, slotKeys, timeText, type Course } from "../api";
 import Timetable from "../components/Timetable";
@@ -8,6 +9,7 @@ type Cls = { name: string; dept: string; grade: number; size: number };
 type Sol = { courses: Course[]; credits: number; score: number; optimal: boolean };
 
 export default function Student() {
+  const term = useTerm();
   const [q, setQ] = useState("");
   const [type, setType] = useState("");
   const [english, setEnglish] = useState(false);
@@ -51,7 +53,7 @@ export default function Student() {
   return (
     <div className="grid2">
       <section className="card">
-        <h2>課程搜尋（115 學年第 1 學期）</h2>
+        <h2>課程搜尋（{term.year} 學年第 {term.sem} 學期）</h2>
         <div className="row">
           <input placeholder="課名 / 教師 / 課號" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && search()} style={{ flex: 1, minWidth: 140 }} />
           <select value={type} onChange={(e) => setType(e.target.value)}>

@@ -23,6 +23,7 @@ import statistics
 import time
 from collections import Counter
 
+from backend.config import CURRENT_TERM
 from backend.ingest.load import ROOT, load_term
 from backend.sim.population import all_home_classes
 from .scoring import build
@@ -31,7 +32,7 @@ from .solver import solve
 ETA = 0.5
 
 
-def simulate(alpha: float, rounds: int = 16, variants: int = 3, year: int = 115, sem: int = 1) -> dict:
+def simulate(alpha: float, rounds: int = 16, variants: int = 3, year: int = CURRENT_TERM[0], sem: int = CURRENT_TERM[1]) -> dict:
     courses = list(load_term(year, sem))
     t = {c.id: c for c in courses}
     classes = all_home_classes(courses)

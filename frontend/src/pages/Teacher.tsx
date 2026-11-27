@@ -1,3 +1,4 @@
+import { useTerm } from "../term";
 import { useEffect, useState } from "react";
 import { DAY_ZH, PERIODS, STATIC, get, post } from "../api";
 import { Heatmap } from "../components/charts";
@@ -10,6 +11,7 @@ const SRC: Record<string, string> = { teacher: "師", notes: "註", ceiling: "�
 const statusOf = (o: number) => o >= 1.5 ? ["var(--critical)", "嚴重超額"] : o >= 1 ? ["var(--serious)", "滿額"] : o < 0.4 ? ["var(--warning)", "需求低"] : ["var(--good)", "平衡"];
 
 export default function Teacher() {
+  const term = useTerm();
   const [teacher, setTeacher] = useState("");
   const [dept, setDept] = useState("資工");
   const [rows, setRows] = useState<Row[]>([]);
@@ -48,7 +50,7 @@ export default function Teacher() {
           <input placeholder="系所簡稱（如 資工、電機、工管）" value={dept} onChange={(e) => setDept(e.target.value)} />
           <button className="btn primary" onClick={load}>查詢</button>
         </div>
-        <p className="note">「模擬需求」= 不受名額限制時想選此課的模擬學生數（大學部本班學生，校準至 115-1 實際人數）。
+        <p className="note">「模擬需求」= 不受名額限制時想選此課的模擬學生數（大學部本班學生，校準至 {term.label} 實際人數）。
           名額多為推估值（資料無人數上限欄位）；<b>授課教師可在右側回報實際名額</b>，系統會立即採用。滿額課的真實需求只知下界，因此需求多為保守估計。</p>
         {err && <p className="err">{err}</p>}
         <div className="scroll">

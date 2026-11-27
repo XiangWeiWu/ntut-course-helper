@@ -20,6 +20,7 @@ import re
 from collections import Counter, defaultdict
 from functools import lru_cache
 
+from backend.config import CURRENT_TERM
 from backend.domain.courses import from_raw
 from backend.ingest.load import RAW, SNAPSHOT, _prev_terms, _raw_courses
 
@@ -33,7 +34,7 @@ def building(room: str) -> str:
     return m.group(1) if m and m.group(1) else room
 
 
-def build_catalog(year=115, sem=1, terms=11) -> dict:
+def build_catalog(year=CURRENT_TERM[0], sem=CURRENT_TERM[1], terms=11) -> dict:
     uses, labs, cap = Counter(), Counter(), defaultdict(int)
     code_rooms: dict[str, set] = defaultdict(set)
     for y, s in [(year, sem)] + _prev_terms(year, sem, terms - 1):
@@ -58,7 +59,7 @@ def build_catalog(year=115, sem=1, terms=11) -> dict:
 
 @lru_cache(maxsize=1)
 def catalog() -> dict:
-    if (RAW / "115" / "1" / "main.json").exists():
+    if (RAW / str(CURRENT_TERM[0]) / str(CURRENT_TERM[1]) / "main.json").exists():
         return build_catalog()
     p = SNAPSHOT / "rooms.json.gz"
     if p.exists():

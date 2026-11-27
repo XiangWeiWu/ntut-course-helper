@@ -1,3 +1,4 @@
+import { useTerm } from "../term";
 import { useEffect, useState } from "react";
 import { STATIC, get, post } from "../api";
 import { SCENARIO_CHOICES } from "../static";
@@ -67,6 +68,7 @@ function View({ r }: { r: Result }) {
 }
 
 export default function Sim() {
+  const term = useTerm();
   const [rep, setRep] = useState<Report | null>(null);
   const [custom, setCustom] = useState<Result | null>(null);
   const [p, setP] = useState({ mechanism: "ntut", seeds: 2, priority_days: 7, p_request: 0.3, p_approve: STATIC ? 0.9 : 0.8, visits_per_day: 1.5, capacity_factor: 1, servers: 8 });
@@ -88,7 +90,7 @@ export default function Sim() {
   return (
     <div style={{ display: "grid", gap: 16 }}>
       <section className="card">
-        <h2>北科選課制度模擬：115-1 基準結果</h2>
+        <h2>北科選課制度模擬：{term.label} 基準結果</h2>
         <p className="note">
           制度：第 1 週只有本系生能選本系課、通識第一天全校開放；第 2 週全校開放；先到先得；滿額可申請加簽（老師同意後 1–3 天生效，上限為名額 +23%，取自資料）；
           有人退選才釋出名額，其他學生要回來刷才拿得到。每位代理人是一位大學部學生，以隨機效用模型排序志願，拿到更喜歡的課時會退掉較不喜歡的課。

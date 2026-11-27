@@ -117,6 +117,7 @@ export async function staticRequest(method: "GET" | "POST", url: string, body?: 
     return load(`timetable/${encodeURIComponent(`${name}_${sc}`)}.json`);
   }
   switch (`${method} ${u.pathname}`) {
+    case "GET /api/meta": return load("meta.json");
     case "GET /api/classes": return load("classes.json");
     case "GET /api/courses": return courses(p);
     case "POST /api/schedule/solve": return scheduleSolve(body);

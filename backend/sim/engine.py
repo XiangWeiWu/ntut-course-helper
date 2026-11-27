@@ -5,6 +5,7 @@ from dataclasses import asdict, dataclass, field
 
 import numpy as np
 
+from backend.config import CURRENT_TERM
 from backend.domain.courses import Course
 from backend.ingest.load import load_term
 from .agents import UtilityAgent
@@ -18,8 +19,8 @@ from .utility import Betas, elective_pool
 
 @dataclass
 class SimConfig:
-    year: int = 115
-    sem: int = 1
+    year: int = CURRENT_TERM[0]
+    sem: int = CURRENT_TERM[1]
     scale: float = 1.0                 # 母體縮放（1.0 = 估計的實際班級人數）
     seeds: list[int] = field(default_factory=lambda: [0])
     capacity_factor: float = 1.0       # 敏感度分析：所有選修名額 ×k

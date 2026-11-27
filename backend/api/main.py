@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from backend.config import CURRENT_TERM, term_label
 from backend.domain.conflicts import find_conflicts, total_credits
 from backend.domain.courses import COURSE_TYPES
 from backend.domain.timeslots import DAYS, PERIOD_TIMES, PERIODS, slots_of
@@ -35,14 +36,15 @@ def term(year, sem):
 
 @app.get("/api/meta")
 def meta():
-    load_term(115, 1)
-    return {"capacityMeta": {f"{k[0]}-{k[1]}": v for k, v in CAPACITY_META.items()},
+    load_term(*CURRENT_TERM)
+    return {"term": term_label(), "year": CURRENT_TERM[0], "sem": CURRENT_TERM[1],
+            "capacityMeta": {f"{k[0]}-{k[1]}": v for k, v in CAPACITY_META.items()},
             "terms": available_terms(), "days": DAYS, "periods": PERIODS, "periodTimes": PERIOD_TIMES,
             "courseTypes": COURSE_TYPES}
 
 
 @app.get("/api/courses")
-def courses(year: int = 115, sem: int = 1, q: str = "", dept: str = "", type: str = "",
+def courses(year: int = CURRENT_TERM[0], sem: int = CURRENT_TERM[1], q: str = "", dept: str = "", type: str = "",
             day: str = "", period: str = "", english: bool = False, limit: int = 200):
     out = []
     for c in term(year, sem).values():
@@ -65,7 +67,7 @@ def courses(year: int = 115, sem: int = 1, q: str = "", dept: str = "", type: st
 
 
 @app.get("/api/courses/{cid}")
-def course(cid: str, year: int = 115, sem: int = 1):
+def course(cid: str, year: int = CURRENT_TERM[0], sem: int = CURRENT_TERM[1]):
     c = term(year, sem).get(cid)
     if not c:
         raise HTTPException(404)
@@ -73,14 +75,14 @@ def course(cid: str, year: int = 115, sem: int = 1):
 
 
 @app.get("/api/classes")
-def classes(year: int = 115, sem: int = 1):
+def classes(year: int = CURRENT_TERM[0], sem: int = CURRENT_TERM[1]):
     return [{"name": g.name, "dept": g.dept, "grade": g.grade, "size": g.size, "required": g.required}
             for g in all_home_classes(list(term(year, sem).values()))]
 
 
 class CheckReq(BaseModel):
-    year: int = 115
-    sem: int = 1
+    year: int = CURRENT_TERM[0]
+    sem: int = CURRENT_TERM[1]
     ids: list[str]
 
 
@@ -92,8 +94,8 @@ def check(r: CheckReq):
 
 
 class SolveReq(BaseModel):
-    year: int = 115
-    sem: int = 1
+    year: int = CURRENT_TERM[0]
+    sem: int = CURRENT_TERM[1]
     home_class: str | None = None
     favorites: dict[str, float] = Field(default_factory=dict)   # course id → 1..5 偏好
     must: list[str] = Field(default_factory=list)
@@ -147,6 +149,10 @@ def schedule_solve(r: SolveReq):
 
 
 @lru_cache(maxsize=1)
+def _sim_file(suffix=""):
+    return f"sim_{CURRENT_TERM[0]}_{CURRENT_TERM[1]}{suffix}.json"
+
+
 def _report(name):
     p = ROOT / "reports" / name
     if not p.exists():
@@ -156,11 +162,11 @@ def _report(name):
 
 @app.get("/api/sim/report")
 def sim_report():
-    r = dict(_report("sim_115_1.json"))
+    r = dict(_report(_sim_file()))
     r.pop("course_table", None)
     out = {"main": r}
     try:
-        f = dict(_report("sim_115_1_fcfs.json"))
+        f = dict(_report(_sim_file("_fcfs")))
         f.pop("course_table", None)
         out["fcfs"] = f
     except HTTPException:
@@ -190,14 +196,14 @@ class SimReq(BaseModel):
 
 @app.post("/api/sim/run")
 def sim_run(r: SimReq):
-    cfg = SimConfig(year=115, sem=1, scale=r.scale, seeds=list(range(r.seeds)), capacity_factor=r.capacity_factor,
+    cfg = SimConfig(year=CURRENT_TERM[0], sem=CURRENT_TERM[1], scale=r.scale, seeds=list(range(r.seeds)), capacity_factor=r.capacity_factor,
                     fcfs=FCFSConfig(servers=r.servers, service_time=r.service_time,
                                     median_arrival=r.median_arrival, timeout=r.timeout),
                     mechanism=r.mechanism,
                     ntut=NTUTConfig(servers=r.servers, service_time=r.service_time, median_arrival=r.median_arrival,
                                     timeout=r.timeout, priority_days=r.priority_days, p_request=r.p_request,
                                     p_approve=r.p_approve, visits_per_day=r.visits_per_day),
-                    alpha=load_alpha(115, 1))
+                    alpha=load_alpha(*CURRENT_TERM))
     res = run(cfg)
     res.pop("course_table", None)
     return res
@@ -206,9 +212,9 @@ def sim_run(r: SimReq):
 @app.get("/api/teacher/demand")
 def teacher_demand(teacher: str = "", dept: str = ""):
     """模擬需求 vs 名額。需求 = 無名額限制下想選此課的模擬學生數（多為下界估計，見報告）。"""
-    t = term(115, 1)
+    t = term(*CURRENT_TERM)
     rows = []
-    for r in _report("sim_115_1.json")["course_table"]:
+    for r in _report(_sim_file())["course_table"]:
         c = t.get(r["id"])
         if not c:
             continue
@@ -232,11 +238,11 @@ class CapacityReq(BaseModel):
 def report_capacity(r: CapacityReq):
     """教師回報實際名額。以 課號code+教師 為鍵，下學期同一門課自動沿用。
     雛形未做身分驗證：正式上線需接學校 SSO，只允許授課教師本人修改。"""
-    c = term(115, 1).get(r.course_id)
+    c = term(*CURRENT_TERM).get(r.course_id)
     if not c:
         raise HTTPException(404)
     save_override(course_key(c), r.capacity, r.note)
-    c2 = term(115, 1)[r.course_id]
+    c2 = term(*CURRENT_TERM)[r.course_id]
     return {"id": c2.id, "capacity": c2.capacity, "capacitySource": c2.capacity_source}
 
 
@@ -253,7 +259,7 @@ def _advice(r, src="notes"):
 
 
 @app.get("/api/dept/conflicts")
-def dept_conflicts(dept: str, year: int = 115, sem: int = 1):
+def dept_conflicts(dept: str, year: int = CURRENT_TERM[0], sem: int = CURRENT_TERM[1]):
     """各年級必修占用的節次 vs 本系選修開在哪：找出「選修開在必修時段」造成學生無法修的情形。"""
     t = term(year, sem)
     grid = defaultdict(lambda: {"required": 0, "electives": []})
@@ -305,7 +311,7 @@ def timetable(dept: str, scenario: str = Query("A", pattern="^(A|B|AR|BR)$"), re
         return json.loads(p.read_text(encoding="utf-8"))
     key = (dept, scenario)
     if recompute or key not in _tt_cache:
-        _tt_cache[key] = clean(report(dept, list(term(115, 1).values()), scenario, 20.0))
+        _tt_cache[key] = clean(report(dept, list(term(*CURRENT_TERM).values()), scenario, 20.0))
     return _tt_cache[key]
 
 
@@ -329,7 +335,7 @@ def grad_prereq():
 
 
 @app.get("/api/standards")
-def standards(year: int = 115):
+def standards(year: int = CURRENT_TERM[0]):
     return load_standards(year)
 
 

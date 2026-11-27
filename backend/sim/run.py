@@ -6,6 +6,7 @@ import json
 import time
 from pathlib import Path
 
+from backend.config import CURRENT_TERM
 from .calibrate import load_alpha
 from .engine import SimConfig, run
 from .mechanisms.fcfs import FCFSConfig
@@ -14,8 +15,8 @@ from .mechanisms.ntut import NTUTConfig
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--year", type=int, default=115)
-    ap.add_argument("--sem", type=int, default=1)
+    ap.add_argument("--year", type=int, default=CURRENT_TERM[0])
+    ap.add_argument("--sem", type=int, default=CURRENT_TERM[1])
     ap.add_argument("--seeds", type=int, default=5)
     ap.add_argument("--scale", type=float, default=1.0)
     ap.add_argument("--capacity-factor", type=float, default=1.0)
