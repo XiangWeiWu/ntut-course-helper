@@ -10,12 +10,22 @@
  * - 被當的必修只在「與課程標準相同的學期別」（上或下學期）開課 → 排在剩餘學期中最早的同學期別。
  * - 專業選修超出要求的學分，可算入跨域及自由選修。
  * - 選修學分平均分配到剩餘學期。
- * - 每學期學分依學則第 15 條（寫死）：上限 25；下限 大一～大三 16、大四 9。
- *   可超修（使用者輸入可多修的學分，例如前 20% 可加選 1–2 門）；超過 25 的學期會標示「需申請超修」。
- *   低於下限時自動補選修到下限（這些學分可能超過畢業所需，算自由選修）。
+ * - 每學期學分依《學生選課辦法》第二條（寫死）：上限 25；下限 一般生 大一～大三 16、大四 9；
+ *   外國學生 12；身心障礙、運動績優、技優保送／甄審入學生 6。
+ *   第三條：前學期成績前 20%（雙主修前 40%）經核可得加修，至多 31 學分 → 可超修最多 6 學分。
+ *   超過 25 的學期標示「需申請超修」；低於下限時自動補選修到下限。
+ * - 第四條「全學年之課程，必須按照課程先後序修習」：同一學年上→下的系列課（(一)→(二)、上下學期同名課），
+ *   下學期那門必須排在上學期那門（含重修）之後；因此被延後時提醒可能延畢。
  */
+import { series } from "./prereq.ts";
+import { norm } from "./rules.ts";
+
 export const MAX_CREDITS = 25;
-export const minCredits = (grade: number) => (grade >= 4 ? 9 : 16);
+export const MAX_OVERLOAD = 6;                         // 第三條：加修至多 31 學分
+export type Status = "general" | "foreign" | "special";
+export const STATUS_LABEL: Record<Status, string> = { general: "一般生", foreign: "外國學生（下限 12）", special: "身障／運動績優／技優生（下限 6）" };
+export const minCredits = (grade: number, status: Status = "general") =>
+  status === "foreign" ? 12 : status === "special" ? 6 : grade >= 4 ? 9 : 16;
 export type StdCourse = { year: string; sem: string; type: string; name: string; credit: string };
 export type Std = { credits: Record<string, string>; courses: StdCourse[] };
 
@@ -31,7 +41,7 @@ const TOTAL = "最低畢業學分數";
 export type Item = StdCourse & { key: string; credits: number };
 export type Term = { year: number; sem: number; label: string };
 export type Inputs = { cohort: number; currentYear: number; currentSem: number; failed: Set<string>;
-  proEarned: number; freeEarned: number; overload: number };
+  proEarned: number; freeEarned: number; overload: number; status?: Status };
 export type SemPlan = { term: Term; grade: number; required: Item[]; retakes: Item[]; requiredCredits: number;
   electiveCredits: number; total: number; min: number; max: number;
   over: boolean;        // 光必修＋重修就超過 上限＋可超修 → 不可行
@@ -85,13 +95,15 @@ export function plan(std: Std, x: Inputs): Plan {
     const g = grade + (t.year - x.currentYear);
     const required = items.filter((c) => +c.year === g && +c.sem === t.sem);
     return { term: t, grade: g, required, retakes: [], requiredCredits: 0, electiveCredits: 0, total: 0,
-      min: minCredits(g), max: MAX_CREDITS + x.overload, over: false, overload: false, topUp: 0 };
+      min: minCredits(g, x.status), max: MAX_CREDITS + Math.min(Math.max(x.overload, 0), MAX_OVERLOAD),
+      over: false, overload: false, topUp: 0 };
   });
   for (const c of past.filter((c) => x.failed.has(c.key))) {
     const s = sems.find((s) => s.term.sem === +c.sem);
     if (s) s.retakes.push(c);
     else warnings.push(`「${c.name}」（標準排在${+c.sem === 1 ? "上" : "下"}學期）在剩餘學期中沒有同學期別可重修，可能需要延畢或請系上加開。`);
   }
+  enforceYearOrder(items, sems, past, x.failed, warnings);
   for (const s of sems) s.requiredCredits = [...s.required, ...s.retakes].reduce((a, c) => a + c.credits, 0);
 
   // 學分進度
@@ -136,7 +148,49 @@ export function plan(std: Std, x: Inputs): Plan {
     if (s.over) warnings.push(`${s.term.label} 光必修與重修就有 ${s.requiredCredits} 學分，超過上限 ${MAX_CREDITS}${x.overload ? `＋超修 ${x.overload}` : ""}，需延後部分課程。`);
     else if (s.overload) warnings.push(`${s.term.label} 合計 ${s.total} 學分，超過 ${MAX_CREDITS}，需申請超修。`);
   });
-  const onTime = left <= 1e-9 && !sems.some((s) => s.over) && !warnings.some((w) => w.includes("沒有同學期別"));
+  const onTime = left <= 1e-9 && !sems.some((s) => s.over) && !warnings.some((w) => w.includes("沒有同學期別") || w.includes("可能需要延畢"));
   if (left > 1e-9) warnings.push(`剩餘學期的可用學分不足，還差約 ${Math.ceil(left)} 學分 → 依學分上限可能需要延畢（可考慮暑修、超修）。`);
   return { grade, past, categories, semesters: sems, electiveNeeded, electiveCapacity, onTime, totalNeed, totalEarned, warnings };
+}
+
+/** 同一學年上→下的「全學年課程」配對：(一)→(二) 或上下學期同名必修。 */
+export function yearPairs(items: Item[]): [Item, Item][] {
+  const out: [Item, Item][] = [];
+  for (const a of items) for (const b of items) {
+    if (a.year !== b.year || a.sem !== "1" || b.sem !== "2") continue;
+    const sa = series(a.name), sb = series(b.name);
+    const same = norm(a.name) === norm(b.name) && !/^體育|向度/.test(a.name);
+    if (same || (sa && sb && sa[0] === sb[0] && sb[1] === sa[1] + 1)) out.push([a, b]);
+  }
+  return out;
+}
+
+/** 第四條：全學年課程須依先後序修習。下學期那門若排在上學期那門（或其重修）之前或同時，往後延到下一個同學期別。 */
+function enforceYearOrder(items: Item[], sems: SemPlan[], past: Item[], failed: Set<string>, warnings: string[]) {
+  const pairs = yearPairs(items);
+  const pastKeys = new Set(past.map((c) => c.key));
+  for (const [a, b] of pairs) {
+    if (failed.has(a.key) && pastKeys.has(b.key) && !failed.has(b.key))
+      warnings.push(`「${a.name}」（上學期）未通過，但「${b.name}」（下學期）標為已通過；依選課辦法第四條全學年課程須依序修習，請向系上確認是否承認。`);
+  }
+  const where = (k: string) => sems.findIndex((s) => s.required.some((c) => c.key === k) || s.retakes.some((c) => c.key === k));
+  for (let round = 0; round < 10; round++) {
+    let changed = false;
+    for (const [a, b] of pairs) {
+      const ia = where(a.key), ib = where(b.key);
+      if (ia < 0 || ib < 0 || ib > ia) continue;              // 不需修或順序已正確
+      const target = sems.findIndex((s, i) => i > ia && s.term.sem === 2);
+      const from = sems[ib];
+      from.required = from.required.filter((c) => c.key !== b.key);
+      from.retakes = from.retakes.filter((c) => c.key !== b.key);
+      if (target < 0) {
+        warnings.push(`依選課辦法第四條，「${b.name}」須在「${a.name}」之後修習，但剩餘學期中排不下 → 可能需要延畢。`);
+      } else {
+        sems[target].retakes.push(b);
+        warnings.push(`依選課辦法第四條，「${b.name}」須在「${a.name}」之後修習，延到 ${sems[target].term.label}。`);
+      }
+      changed = true;
+    }
+    if (!changed) break;
+  }
 }

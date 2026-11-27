@@ -95,7 +95,7 @@ def sig(c: Course):
     return key if c.teachers else key + (tuple(sorted(c.classrooms)),)
 
 
-def dept_units(dept: str, courses: list[Course]) -> list[Unit]:
+def dept_units(dept: str, courses: list[Course], prefix: str = "") -> list[Unit]:
     def own(c):
         return [h for n in c.classes if (h := parse_home_class(n)) and h[0] == dept]
 
@@ -120,7 +120,7 @@ def dept_units(dept: str, courses: list[Course]) -> list[Unit]:
                   or sg in other_sigs or any(linked(c) for c in cs))
         blocks = split_blocks(c0.time)
         units.append(Unit(
-            uid=f"u{i}", ids=[c.id for c in cs], name=c0.name, teachers=list(c0.teachers),
+            uid=f"{prefix}u{i}", ids=[c.id for c in cs], name=c0.name, teachers=list(c0.teachers),
             rooms=sorted({r for c in cs for r in c.classrooms}), required=any(c.required for c in cs),
             grades=sorted({h[1] for h in homes}), classes=sorted({f"{h[0]}{'一二三四五'[h[1]-1]}{h[2]}" for h in homes}),
             time=c0.time, credit=c0.credit, shared=shared, movable_time=blocks is not None,

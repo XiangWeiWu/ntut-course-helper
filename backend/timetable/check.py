@@ -204,11 +204,22 @@ def report(dept: str, courses: list[Course], scenario: str = "A", time_limit: fl
     """scenario：A（少改動）、B（大改動）；加 R（AR、BR）＝同時允許換教室。"""
     base, rooms = scenario[0], scenario.endswith("R")
     r = solve_dept(dept, courses, base, time_limit, rooms=rooms)
-    units, pairs, risk = r["units"], r["pairs"], r["risk"]
+    return build_report(dept, r["units"], r, courses, scenario)
+
+
+def build_report(dept: str, units: list[Unit], r: dict, courses: list[Course], scenario: str) -> dict:
+    """由求解結果 r（可為全校聯合解）產生單一系所的報告；units 為該系場次。"""
+    base, rooms = scenario[0], scenario.endswith("R")
+    uids = {u.uid for u in units}
+    pairs = [p for p in r["pairs"] if p.u in uids and p.l in uids]
+    risk = {k: v for k, v in r["risk"].items() if k in uids}
+    r = {**r, "new_time": {k: v for k, v in r["new_time"].items() if k in uids},
+         "new_room": {k: v for k, v in r["new_room"].items() if k in uids},
+         "room_candidates": {k: v for k, v in r["room_candidates"].items() if k in uids}}
     U = {u.uid: u for u in units}
     movable = {u.uid for u in units if u.movable(base)}
     before = evaluate(units, {}, movable, pairs, courses)
-    after = evaluate(units, r["new_time"], movable, pairs, courses, r["new_room"]) if r["new_time"] else before
+    after = evaluate(units, r["new_time"], movable, pairs, courses, r["new_room"]) if r["new_time"] or r["status"] in ("OPTIMAL", "FEASIBLE") else before
 
     def conflict_rows(ev, times):
         rows = []
@@ -248,7 +259,8 @@ def report(dept: str, courses: list[Course], scenario: str = "A", time_limit: fl
         "dept": dept, "scenario": scenario, "status": r["status"], "seconds": r["seconds"],
         "lower_required_occupancy": occupancy,
         "units": len(units), "movable": len(movable), "shared_fixed": sum(u.shared for u in units),
-        "model_objective": r["model_objective"], "checker_objective": after["objective"],
+        "model_objective": r["model_objective"] if r.get("dept") == dept else None,   # 全校聯合時只有全校的模型值
+        "checker_objective": after["objective"],
         "before": strip(before), "after": strip(after),
         "moves": sorted(moves, key=lambda m: (m["grade"], m["name"])),
         "conflicts_before": conflict_rows(before, {}), "conflicts_after": conflict_rows(after, r["new_time"]),
@@ -258,6 +270,67 @@ def report(dept: str, courses: list[Course], scenario: str = "A", time_limit: fl
         "rooms_enabled": rooms,
         "room_flexible_units": sum(1 for c in r["room_candidates"].values() if len(c) > 1),
     }
+
+
+def school_groups(courses: list[Course]) -> list[tuple[str, list[Unit]]]:
+    from .data import dept_units
+    return [(d, dept_units(d, courses, prefix=f"{d}:")) for d in all_depts(courses)]
+
+
+def school_new_conflicts(courses: list[Course], units: list[Unit], new_time: dict[str, dict],
+                         new_room: dict[str, str]) -> dict:
+    """全校獨立檢查：把所有系所的建議同時套用後，逐一比對每門被搬的課與全校每一門課，
+    計算新增的教師撞期與教室撞期（只計原本沒有重疊的節次；不使用模型的任何結構）。"""
+    t_new, r_new = {}, {}
+    same_unit: dict[str, set] = defaultdict(set)          # 同一場次（合班）的課號：一起搬，不互相比對
+    for u in units:
+        for i in u.ids:
+            same_unit[i] |= set(u.ids)
+    for u in units:
+        for i in u.ids:
+            if u.uid in new_time:
+                t_new[i] = slots(new_time[u.uid])
+            if u.uid in new_room:
+                r_new[i] = new_room[u.uid]
+    cs = [c for c in courses if c.mask]
+    O = {c.id: slots(c.time) for c in cs}
+    S = {c.id: t_new.get(c.id, O[c.id]) for c in cs}
+    room0 = {c.id: (c.classrooms[0] if len(c.classrooms) == 1 else None) for c in cs}
+    room1 = {c.id: r_new.get(c.id, room0[c.id]) for c in cs}
+    moved = (set(t_new) | set(r_new)) & set(S)
+    teacher, room, ex = 0, 0, []
+    by_t, by_r = defaultdict(list), defaultdict(list)
+    for c in cs:
+        for t in c.teachers:
+            by_t[t].append(c.id)
+        if room1[c.id]:
+            by_r[room1[c.id]].append(c.id)
+    seen = set()
+    for t, ids in by_t.items():
+        for a in ids:
+            if a not in moved:
+                continue
+            for b in ids:
+                if a == b or b in same_unit[a] or frozenset((a, b)) in seen:
+                    continue
+                seen.add(frozenset((a, b)))
+                if (S[a] & S[b]) - (O[a] & O[b]):
+                    teacher += 1
+                    ex.append(f"教師 {t}：{a}×{b}")
+    seen = set()
+    for rm, ids in by_r.items():
+        for a in ids:
+            if a not in moved:
+                continue
+            for b in ids:
+                if a == b or b in same_unit[a] or frozenset((a, b)) in seen:
+                    continue
+                seen.add(frozenset((a, b)))
+                kept = (O[a] & O[b]) if room0[a] == room0[b] == rm else set()
+                if (S[a] & S[b]) - kept:
+                    room += 1
+                    ex.append(f"教室 {rm}：{a}×{b}")
+    return {"teacher": teacher, "room": room, "moved_courses": len(moved), "examples": ex[:10]}
 
 
 def all_depts(courses: list[Course]) -> list[str]:

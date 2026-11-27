@@ -87,3 +87,26 @@ test("超修：上限放寬後，原本學分不足的學生可以準時畢業",
   const b = plan(std, { ...base, cohort: 112, failed, proEarned: 0, freeEarned: 0, overload: 6 });
   assert.ok(b.electiveCapacity > a.electiveCapacity);
 });
+
+test("選課辦法第四條：全學年課程須依序修習（下學期那門延到上學期那門重修之後）", async () => {
+  const { yearPairs } = await import("../src/grad.ts");
+  const std = load(114, "電機系");
+  const items = requiredItems(std);
+  const pairs = yearPairs(items);
+  const [a, b] = pairs.find(([x]) => x.year === "1" && x.credits > 0)!;      // 例如 微積分及演練 上→下
+  // 假設本學期是 115 學年「下」學期：b（下）的重修本來會排在本學期，早於 a（上）的重修
+  const p = plan(std, { ...base, currentSem: 2, cohort: 114, failed: new Set([a.key, b.key]), proEarned: 0, freeEarned: 0 });
+  const idx = (k: string) => p.semesters.findIndex((s) => [...s.required, ...s.retakes].some((c) => c.key === k));
+  assert.ok(idx(b.key) > idx(a.key), `${a.name}→${b.name}`);
+  assert.ok(p.warnings.some((w) => w.includes("第四條")));
+});
+
+test("選課辦法第二、三條：外國學生下限 12；超修最多 6 學分（總計 31）", async () => {
+  const { minCredits, MAX_CREDITS } = await import("../src/grad.ts");
+  assert.equal(minCredits(4, "foreign"), 12);
+  assert.equal(minCredits(2, "special"), 6);
+  assert.equal(minCredits(4), 9);
+  const std = load(115, "資工系");
+  const p = plan(std, { ...base, cohort: 115, failed: new Set(), proEarned: 0, freeEarned: 0, overload: 10 });
+  assert.ok(p.semesters.every((s) => s.max === MAX_CREDITS + 6));
+});

@@ -369,3 +369,59 @@ def test_general_courses_stay_in_building_with_capacity(courses):
             for r in allowed_rooms(c.name, c.code, c.classrooms, c.people, cur)[1:]:
                 assert building(r) == building(c.classrooms[0]) and r not in cat["lab_rooms"]
                 assert cat["capacity"][r] >= c.people
+
+
+# ---------- 全校聯合 ----------
+from backend.timetable.check import school_new_conflicts
+from backend.timetable.optimize import solve_units
+
+
+def test_school_check_ignores_combined_class_moving_together():
+    """合班（同師同時段的兩個課號）一起被搬，不是新增衝突；不同場次撞期才是。"""
+    cs = [
+        _c("1", "專題設計 (M)", ["測試四"], "★", {"fri": ["1", "2"]}, "甲", "R1"),
+        _c("2", "專題設計 (V)", ["測試四"], "★", {"fri": ["1", "2"]}, "甲", "R1"),
+        _c("3", "別的課", ["其他二"], "★", {"tue": ["3", "4"]}, "甲", "R2"),
+    ]
+    u = dept_units("測試", cs)[0]
+    assert set(u.ids) == {"1", "2"}
+    moved = {u.uid: {"tue": ["3", "4"]}}
+    r = school_new_conflicts(cs, [u], {u.uid: {"thu": ["5", "6"]}}, {})
+    assert r["teacher"] == 0 and r["room"] == 0
+    r = school_new_conflicts(cs, [u], moved, {})
+    assert r["teacher"] == 2                                  # 兩個課號都和甲老師的週二課撞期
+
+
+def test_school_joint_model_prevents_cross_dept_conflicts():
+    """兩個系都想把同一位老師的課搬到唯一的空檔 → 全校聯合模型只會讓其中一門去。"""
+    full = {d: ["1", "2", "3", "4", "5", "6", "7", "8", "9"] for d in ["mon", "tue", "thu", "fri"]}
+    full["wed"] = ["1", "2", "3", "4", "7", "8", "9"]
+    cs = [
+        _c("1", "甲系一年級必修", ["甲系一"], "●", {"mon": ["1", "2"]}, "X", "R1"),
+        _c("2", "甲系高年級選修", ["甲系三"], "★", {"mon": ["1", "2"]}, "共同老師", "R2"),
+        _c("3", "乙系一年級必修", ["乙系一"], "●", {"tue": ["1", "2"]}, "Y", "R3"),
+        _c("4", "乙系高年級選修", ["乙系三"], "★", {"tue": ["1", "2"]}, "共同老師", "R4"),
+        _c("5", "他系課", ["丙系二"], "★", {k: [p for p in v if p not in ("1", "2") or k not in ("mon", "tue")] for k, v in full.items()}, "共同老師", "R5"),
+    ]
+    from backend.timetable.data import dept_units as du
+    groups = [("甲系", du("甲系", cs, prefix="甲系:")), ("乙系", du("乙系", cs, prefix="乙系:"))]
+    r = solve_units(groups, cs, "A", 10)
+    units = [u for _, us in groups for u in us]
+    assert school_new_conflicts(cs, units, r["new_time"], r["new_room"])["teacher"] == 0
+
+
+def test_lns_cannot_return_to_slot_taken_by_other_dept():
+    """輪流改善時：甲系的課原本在週一 1-2，全校解已把它搬走、並把乙系同一位老師的課搬進週一 1-2。
+    重新最佳化甲系時，回到原時段可以減少搬動扣分，但會撞期 → 不可以回去。"""
+    import copy as _copy
+    from backend.timetable.data import dept_units as du
+    orig = [
+        _c("1", "甲系選修", ["甲系三"], "★", {"mon": ["1", "2"]}, "共同老師", "R1"),
+        _c("2", "乙系選修", ["乙系三"], "★", {"thu": ["7", "8"]}, "共同老師", "R2"),
+    ]
+    mod = [_copy.copy(c) for c in orig]
+    mod[1].time = {"mon": ["1", "2"]}                       # 乙系的課已被搬進週一 1-2（全校解的狀態）
+    units = du("甲系", orig, prefix="甲系:")
+    r = solve_units([("甲系", units)], mod, "A", 10, hints={units[0].uid: {"wed": ["5", "6"]}}, orig_courses=orig)
+    new = r["new_time"][units[0].uid]
+    assert new.get("mon") != ["1", "2"]

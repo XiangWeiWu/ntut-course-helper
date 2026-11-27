@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { get, post, slotKeys, timeText, type Course } from "../api";
-import { MAX_CREDITS, REQUIRED, estimateElectives, minCredits, plan, requiredItems, type Std } from "../grad";
+import { MAX_CREDITS, MAX_OVERLOAD, REQUIRED, STATUS_LABEL, estimateElectives, minCredits, plan, requiredItems, type Status, type Std } from "../grad";
 import { norm, parseRules } from "../rules";
 import { buildGraph, downstream, type Supplement } from "../prereq";
 import CourseMap, { type MapStatus } from "../components/CourseMap";
@@ -16,7 +16,7 @@ type StdResp = { cohort: number; deptMap: Record<string, string>; standards: Rec
 type Cls = { name: string; dept: string; grade: number; required: string[] };
 type Sol = { courses: Course[]; credits: number; score: number; optimal: boolean };
 type Saved = { cohort: number; key: string; homeClass: string; failed: string[]; pro: number | null; free: number | null; overload: number;
-  electives: string[]; checks: string[] };
+  electives: string[]; checks: string[]; status: Status };
 
 const LS = "ntut-grad-plan";
 const loadSaved = (): Partial<Saved> => { try { return JSON.parse(localStorage.getItem(LS) || "{}"); } catch { return {}; } };
@@ -31,7 +31,8 @@ export default function Graduation() {
   const [failed, setFailed] = useState<Set<string>>(new Set(saved.failed ?? []));
   const [pro, setPro] = useState<number | null>(saved.pro ?? null);
   const [free, setFree] = useState<number | null>(saved.free ?? null);
-  const [overload, setOverload] = useState(saved.overload ?? 0);   // 可超修的學分（0＝不超修）
+  const [overload, setOverload] = useState(Math.min(saved.overload ?? 0, MAX_OVERLOAD));   // 可超修的學分（0＝不超修）
+  const [status, setStatus] = useState<Status>(saved.status ?? "general");
   const [electivesDone, setElectivesDone] = useState<Set<string>>(new Set(saved.electives ?? []));   // 地圖上勾選已修的選修（課程 key）
   const [checks, setChecks] = useState<Set<string>>(new Set(saved.checks ?? []));                 // 人工確認的畢業門檻
   const [supplement, setSupplement] = useState<Supplement>({});
@@ -55,8 +56,8 @@ export default function Graduation() {
   useEffect(() => { setData(null); get<StdResp>(`/api/grad/standards?cohort=${cohort}`).then(setData).catch((e) => setErr(String(e))); }, [cohort]);
   useEffect(() => {
     try { localStorage.setItem(LS, JSON.stringify({ cohort, key, homeClass, failed: [...failed], pro, free, overload,
-      electives: [...electivesDone], checks: [...checks] })); } catch { /* 私密瀏覽 */ }
-  }, [cohort, key, homeClass, failed, pro, free, overload, electivesDone, checks]);
+      electives: [...electivesDone], checks: [...checks], status })); } catch { /* 私密瀏覽 */ }
+  }, [cohort, key, homeClass, failed, pro, free, overload, electivesDone, checks, status]);
   const resetFor = () => { setFailed(new Set()); setPro(null); setFree(null); setSols(null); setElectivesDone(new Set()); setChecks(new Set()); };
 
   const std = data?.standards[key];
@@ -70,8 +71,8 @@ export default function Graduation() {
   // pro/free 現在代表「地圖上沒有列出的其他已修學分」（他系課、通識超出等）；null＝尚未填（新生為 0，其餘依進度估計扣掉已勾選）
   const proExtra = pro ?? (electivesDone.size ? 0 : est.pro), freeExtra = free ?? (electivesDone.size ? 0 : est.free);
   const proV = tickedPro + proExtra, freeV = tickedFree + freeExtra;
-  const p = useMemo(() => std ? plan(std, { cohort, currentYear: CUR_YEAR, currentSem: CUR_SEM, failed, proEarned: proV, freeEarned: freeV, overload }) : null,
-    [std, cohort, failed, proV, freeV, overload]);
+  const p = useMemo(() => std ? plan(std, { cohort, currentYear: CUR_YEAR, currentSem: CUR_SEM, failed, proEarned: proV, freeEarned: freeV, overload, status }) : null,
+    [std, cohort, failed, proV, freeV, overload, status]);
 
   // 班級：同年級；系所全名與標準相符者排前面
   const matches = (d: string) => { const full = data?.deptMap[d]; return !!full && key.startsWith(full); };
@@ -132,10 +133,13 @@ export default function Graduation() {
     try {
       const favorites: Record<string, number> = {};
       const groups: string[][] = [];
-      for (const r of cur.retakes) {                 // 每門重修：候選班一組，最多選一班，分數高＝優先
-        const ids = sectionsOf(r.name).map((c) => c.id);
-        ids.forEach((id) => (favorites[id] = 10));
-        if (ids.length) groups.push(ids);
+      const myDept = classes.find((c) => c.name === homeClass)?.dept;
+      const ownClasses = new Set(classes.filter((c) => c.dept === myDept).map((c) => c.name));
+      for (const r of cur.retakes) {                 // 每門重修：候選班一組，最多選一班
+        const secs = sectionsOf(r.name);
+        // 選課辦法第四條：必修以修讀本系（班）課程為原則 → 本系的班分數較高、優先排入
+        secs.forEach((c) => (favorites[c.id] = c.classes.some((n) => ownClasses.has(n)) ? 10 : 7));
+        if (secs.length) groups.push(secs.map((c) => c.id));
       }
       const minC = Math.min(Math.max(cur.requiredCredits, minCredits(cur.grade)), maxPerSem);   // 學則下限
       setPick(0);
@@ -161,8 +165,11 @@ export default function Graduation() {
             {Object.keys(data?.standards ?? { [key]: 0 }).filter((k) => !k.startsWith("通識中心")).map((k) => <option key={k} value={k}>{k}</option>)}</select></label>
           <label className="muted">班級 <select value={homeClass} onChange={(e) => setHomeClass(e.target.value)}>
             {gradeClasses.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}</select></label>
-          <span className="muted">每學期 {minCredits(grade)}–{MAX_CREDITS} 學分（學則第 15 條；大四下限 9）</span>
-          <label className="muted">可超修 <input type="number" min={0} max={6} value={overload} onChange={(e) => setOverload(Math.max(0, +e.target.value))} style={{ width: 48 }} /> 學分</label>
+          <label className="muted">身分 <select value={status} onChange={(e) => setStatus(e.target.value as Status)}>
+            {(Object.keys(STATUS_LABEL) as Status[]).map((k) => <option key={k} value={k}>{STATUS_LABEL[k]}</option>)}</select></label>
+          <span className="muted">每學期 {minCredits(grade, status)}–{MAX_CREDITS} 學分（選課辦法第二條）</span>
+          <label className="muted" title="選課辦法第三條：前學期成績前 20%（雙主修前 40%），經授課教師及系主任核可得加修，至多 31 學分">
+            可超修 <input type="number" min={0} max={MAX_OVERLOAD} value={overload} onChange={(e) => setOverload(Math.min(MAX_OVERLOAD, Math.max(0, +e.target.value)))} style={{ width: 48 }} /> 學分（限前 20%，最多 31）</label>
         </div>
         {err && <p className="err">{err}</p>}
         {!std && !err && <p className="muted">載入課程標準中…</p>}
@@ -265,10 +272,11 @@ export default function Graduation() {
           <label className="muted">考慮其他同學 <select value={crowdAlpha} onChange={(e) => setCrowdAlpha(+e.target.value)}>
             <option value={0}>不考慮</option><option value={0.25}>25% 照推薦</option><option value={0.5}>50% 照推薦</option><option value={1}>100% 照推薦</option></select></label>
         </div>
+        <p className="muted" style={{ marginTop: 0 }}>選課辦法第六條：預選（前一學期第 16–17 週）只能選本班課程；重修他班、跨系選課要在加退選（開學第 1–2 週）辦理，並經授課教師同意。</p>
         <p className="muted" style={{ marginTop: 0 }}>依據：連續上課沒有休息會造成認知疲勞，且對學習較弱的學生影響最大（Williams &amp; Shapiro, 2018）；休息能恢復表現、對低成就學生效果較大（Sievertsen 等, 2016, PNAS）。</p>
         <div className="row">
           <button className="btn primary" onClick={schedule} disabled={busy || !homeClass}>{busy ? "排課中…" : "排出本學期課表（重修優先）"}</button>
-          <span className="muted">會放入 {homeClass} 的必修、從各班挑不衝堂的重修時段，再補選修到 {cur.min}–{maxPerSem} 學分。</span>
+          <span className="muted">會放入 {homeClass} 的必修、從各班挑不衝堂的重修時段（本系的班優先），再補選修到 {cur.min}–{maxPerSem} 學分。</span>
         </div>
         {sols && sols.length > 0 && (() => {
           const i = Math.min(pick, sols.length - 1), s = sols[i], miss = missingRetakes(s);

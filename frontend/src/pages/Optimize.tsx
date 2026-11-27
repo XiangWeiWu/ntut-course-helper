@@ -12,11 +12,13 @@ type Cohort = { grade: number; cohort: number; standard: string | null; note?: s
   missing?: { name: string; elsewhere: boolean }[]; clashes?: string[]; graduation_credits?: string };
 type Risk = { name: string; grade: number; teachers: string[]; alternatives: number; risk: number; course_rate: number; teacher_rate: number };
 type Report = { dept: string; scenario: string; status: string; seconds: number; units: number; movable: number; shared_fixed: number;
-  model_objective: number; checker_objective: number; before: Eval; after: Eval; moves: Move[];
+  model_objective: number | null; checker_objective: number; before: Eval; after: Eval; moves: Move[];
   conflicts_before: Conf[]; conflicts_after: Conf[]; cohorts: Cohort[]; cohorts_before: Cohort[]; risk: Risk[];
-  lower_required_occupancy: Record<string, { occupied: number; total: number }>; rooms_enabled?: boolean; room_flexible_units?: number };
+  lower_required_occupancy: Record<string, { occupied: number; total: number }>; rooms_enabled?: boolean; room_flexible_units?: number;
+  school?: { status: string; seconds: number; model_objective: number | null; objective_after_lns?: number | null; lns_gain?: number;
+    checker_objective_sum: number; school_new_conflicts: { teacher: number; room: number; moved_courses: number } } };
 type SumRow = { dept: string } & Record<"A" | "B" | "AR" | "BR", { status: string; retake_before: number; retake_after: number; pairs_before: number;
-  pairs_after: number; moves: number; new_conflicts: number; missing: number; model: number; checker: number;
+  pairs_after: number; moves: number; new_conflicts: number; missing: number; model: number | null; checker: number;
   load_before: number; load_after: number; room_changes?: number; room_rule_violations?: number }>;
 
 const pct = (a: number, b: number) => (b ? `${Math.round((1 - a / b) * 100)}%` : "—");
@@ -46,6 +48,7 @@ export default function Optimize() {
       <section className="card">
         <h2>系所排課最佳化：讓重修不衝堂、每屆都能準時畢業</h2>
         <p className="note">
+          <b>全校聯合最佳化</b>：所有系所在同一個模型中一起排，跨系的老師、教室不會互撞；課只會搬到該老師原本有課的星期。
           以 115-1 實際課表為起點，建議「搬動哪些課到哪個時段」，讓<b>高年級的課盡量不和低年級必修衝堂</b>（被當的學生才能重修），
           同時保證<b>不新增教師撞期、教室撞期、同班必修衝堂</b>（現況已存在的重疊一律保留：資料無法區分排錯與刻意安排，例如設計工作室多位老師同時段分組、平行班同時開）。低年級必修依「重修風險」加權：課程與教師的歷年退選率（經收縮估計；退選≠被當，僅為代理指標），
           若全校另有其他時段開同名課（可改選他班），權重按時段數降低。
@@ -73,8 +76,13 @@ export default function Optimize() {
             <Dot ok={a.teacher_violations === 0} label={`新增教師撞期 ${a.teacher_violations}`} />
             <Dot ok={a.room_violations === 0} label={`新增教室撞期 ${a.room_violations}`} />
             <Dot ok={a.class_required_conflicts === 0} label={`新增同班必修衝堂 ${a.class_required_conflicts}`} />
+            {r.school && <Dot ok={r.school.school_new_conflicts.teacher + r.school.school_new_conflicts.room === 0}
+              label={`全校同時採用：跨系新增教師撞期 ${r.school.school_new_conflicts.teacher}、教室撞期 ${r.school.school_new_conflicts.room}`} />}
             {r.rooms_enabled && <Dot ok={!(a.room_rule_violations ?? []).length} label={`換教室 ${a.room_changes ?? 0} 門，違反規則 ${(a.room_rule_violations ?? []).length}`} />}
-            <Dot ok={Math.abs(r.model_objective - r.checker_objective) < 0.1} label={`交叉驗證：模型 ${r.model_objective}／獨立檢查 ${r.checker_objective}`} />
+            {r.school
+              ? <Dot ok={r.school.objective_after_lns == null || Math.abs(r.school.objective_after_lns - r.school.checker_objective_sum) < 0.5}
+                  label={`全校交叉驗證：模型 ${r.school.objective_after_lns ?? r.school.model_objective}／獨立檢查加總 ${r.school.checker_objective_sum}`} />
+              : <Dot ok={Math.abs((r.model_objective ?? 0) - r.checker_objective) < 0.1} label={`交叉驗證：模型 ${r.model_objective}／獨立檢查 ${r.checker_objective}`} />}
             <span className="muted">求解 {r.status === "OPTIMAL" ? "已證明最佳" : "20 秒內找到的最佳可行解（未證明最佳）"} · {r.seconds}s · 本系 {r.units} 個場次，可搬 {r.movable}、共用固定 {r.shared_fixed}</span>
           </div>
           <h3>受影響的高年級課（與任一低年級必修衝堂 / 該年級課數）</h3>
@@ -159,7 +167,8 @@ export default function Optimize() {
             <td className="num">{s.A.load_before ?? "—"} → {s.A.load_after ?? "—"} → {s.B.load_after ?? "—"}</td>
             <td className="num">{s.A.missing}</td>
             <td>{s.A.new_conflicts === 0 && s.B.new_conflicts === 0 ? <Dot ok label="0" /> : <Dot ok={false} label={`${s.A.new_conflicts + s.B.new_conflicts}`} />}</td>
-            <td>{Math.abs(s.A.model - s.A.checker) < 0.1 && Math.abs(s.B.model - s.B.checker) < 0.1 ? <Dot ok label="一致" /> : <Dot ok={false} label="不一致" />}</td>
+            <td>{s.A.model == null ? <span className="muted">見全校</span>
+              : Math.abs(s.A.model - s.A.checker) < 0.1 && Math.abs((s.B.model ?? s.B.checker) - s.B.checker) < 0.1 ? <Dot ok label="一致" /> : <Dot ok={false} label="不一致" />}</td>
             {roomsOn && <td className="num">{s.A.room_changes ?? 0} / {s.B.room_changes ?? 0}</td>}
           </tr>; })}</tbody></table></div>
         <p className="muted">點任一列可查看該系細節。{roomsOn ? "目前顯示「允許換教室」的結果。" : "勾選上方「允許換教室」可比較同時換教室的結果。"}</p>
