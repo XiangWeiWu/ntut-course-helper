@@ -22,7 +22,7 @@ def main():
     summary = []
     for d in a.depts or all_depts(cs):
         row = {"dept": d}
-        for sc in "AB":
+        for sc in ("A", "B", "AR", "BR"):          # R＝同時允許換教室
             r = report(d, cs, sc, a.time_limit)
             (OUT / f"{d}_{sc}.json").write_text(json.dumps(clean(r), ensure_ascii=False), encoding="utf-8")
             row[sc] = {"status": r["status"], "retake_before": r["before"]["retake_score"],
@@ -31,7 +31,9 @@ def main():
                        "model": r["model_objective"], "checker": r["checker_objective"],
                        "new_conflicts": r["after"]["teacher_violations"] + r["after"]["room_violations"] + r["after"]["class_required_conflicts"],
                        "missing": sum(len(c.get("missing", [])) for c in r["cohorts"]),
-                       "load_before": r["before"]["class_load_excess"], "load_after": r["after"]["class_load_excess"]}
+                       "load_before": r["before"]["class_load_excess"], "load_after": r["after"]["class_load_excess"],
+                       "room_changes": r["after"].get("room_changes", 0),
+                       "room_rule_violations": len(r["after"].get("room_rule_violations", []))}
             print(d, sc, row[sc], flush=True)
         summary.append(row)
     if a.depts and (OUT / "summary.json").exists():          # 只重跑部分系所時，合併回原本的總表

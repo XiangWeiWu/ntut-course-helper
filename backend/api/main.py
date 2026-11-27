@@ -284,7 +284,7 @@ def timetable_summary():
 
 
 @app.get("/api/timetable/{dept}")
-def timetable(dept: str, scenario: str = Query("A", pattern="^[AB]$"), recompute: bool = False):
+def timetable(dept: str, scenario: str = Query("A", pattern="^(A|B|AR|BR)$"), recompute: bool = False):
     """系所排課最佳化報告：優先讀預先算好的結果；recompute=true 時即時重算（約 1–20 秒）。"""
     from backend.sim.engine import clean
     from backend.timetable.check import report

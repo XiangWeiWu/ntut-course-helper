@@ -3,8 +3,9 @@ import { get } from "../api";
 
 type Eval = { objective: number; retake_score: number; retake_pairs: number; same_grade_pairs: number; teacher_violations: number;
   room_violations: number; class_required_conflicts: number; moved_periods: number;
-  class_load_excess: number; class_load: { class: string; grade: number; consec_excess: number; daily_excess: number; worst: number; max_day: number }[]; upper_affected: Record<string, string> };
-type Move = { ids: string[]; name: string; teachers: string[]; rooms: string[]; grade: number; required: boolean; from: string; to: string };
+  class_load_excess: number; room_changes?: number; room_rule_violations?: string[]; class_load: { class: string; grade: number; consec_excess: number; daily_excess: number; worst: number; max_day: number }[]; upper_affected: Record<string, string> };
+type Move = { ids: string[]; name: string; teachers: string[]; rooms: string[]; grade: number; required: boolean; from: string; to: string;
+  to_room?: string | null; time_changed?: boolean };
 type Conf = { upper: string; upper_grade: number; upper_required: boolean; upper_time: string; lower: string; lower_grade: number;
   lower_time: string; risk: number; alternatives: number; weight: number };
 type Cohort = { grade: number; cohort: number; standard: string | null; note?: string; required?: number; credits?: number;
@@ -13,10 +14,10 @@ type Risk = { name: string; grade: number; teachers: string[]; alternatives: num
 type Report = { dept: string; scenario: string; status: string; seconds: number; units: number; movable: number; shared_fixed: number;
   model_objective: number; checker_objective: number; before: Eval; after: Eval; moves: Move[];
   conflicts_before: Conf[]; conflicts_after: Conf[]; cohorts: Cohort[]; cohorts_before: Cohort[]; risk: Risk[];
-  lower_required_occupancy: Record<string, { occupied: number; total: number }> };
-type SumRow = { dept: string } & Record<"A" | "B", { status: string; retake_before: number; retake_after: number; pairs_before: number;
+  lower_required_occupancy: Record<string, { occupied: number; total: number }>; rooms_enabled?: boolean; room_flexible_units?: number };
+type SumRow = { dept: string } & Record<"A" | "B" | "AR" | "BR", { status: string; retake_before: number; retake_after: number; pairs_before: number;
   pairs_after: number; moves: number; new_conflicts: number; missing: number; model: number; checker: number;
-  load_before: number; load_after: number }>;
+  load_before: number; load_after: number; room_changes?: number; room_rule_violations?: number }>;
 
 const pct = (a: number, b: number) => (b ? `${Math.round((1 - a / b) * 100)}%` : "—");
 const Dot = ({ ok, label }: { ok: boolean; label: string }) => (
@@ -27,14 +28,16 @@ export default function Optimize() {
   const [summary, setSummary] = useState<SumRow[]>([]);
   const [dept, setDept] = useState("資工");
   const [sc, setSc] = useState<"A" | "B">("A");
+  const [roomsOn, setRoomsOn] = useState(false);        // 允許換教室 → 讀 AR／BR 情境
+  const scen = (roomsOn ? `${sc}R` : sc) as "A" | "B" | "AR" | "BR";
   const [r, setR] = useState<Report | null>(null);
   const [showBefore, setShowBefore] = useState(false);
   const [err, setErr] = useState("");
   useEffect(() => { get<SumRow[]>("/api/timetable/summary").then(setSummary).catch((e) => setErr(String(e))); }, []);
   useEffect(() => {
     setR(null); setErr("");
-    get<Report>(`/api/timetable/${encodeURIComponent(dept)}?scenario=${sc}`).then(setR).catch((e) => setErr(String(e)));
-  }, [dept, sc]);
+    get<Report>(`/api/timetable/${encodeURIComponent(dept)}?scenario=${scen}`).then(setR).catch((e) => setErr(String(e)));
+  }, [dept, scen]);
 
   const b = r?.before, a = r?.after;
   const conf = r ? (showBefore ? r.conflicts_before : r.conflicts_after) : [];
@@ -54,7 +57,8 @@ export default function Optimize() {
           <span className="muted">方案</span>
           <button className={`btn ${sc === "A" ? "primary" : ""}`} onClick={() => setSc("A")}>A 少改動</button>
           <button className={`btn ${sc === "B" ? "primary" : ""}`} onClick={() => setSc("B")}>B 大改動</button>
-          <span className="muted">A：一年級必修與跨系共用課不動；B：本系非共用課都可搬。</span>
+          <label className="muted"><input type="checkbox" checked={roomsOn} onChange={(e) => setRoomsOn(e.target.checked)} /> 允許換教室</label>
+          <span className="muted">A：一年級必修與跨系共用課不動；B：本系非共用課都可搬。換教室：一般課限同棟大樓、容量足夠、非實驗室；實驗／實習課只能用該課歷年用過的教室。</span>
         </div>
         {err && <p className="err">{err}</p>}
         {!r && !err && <p className="muted">載入中…</p>}
@@ -69,6 +73,7 @@ export default function Optimize() {
             <Dot ok={a.teacher_violations === 0} label={`新增教師撞期 ${a.teacher_violations}`} />
             <Dot ok={a.room_violations === 0} label={`新增教室撞期 ${a.room_violations}`} />
             <Dot ok={a.class_required_conflicts === 0} label={`新增同班必修衝堂 ${a.class_required_conflicts}`} />
+            {r.rooms_enabled && <Dot ok={!(a.room_rule_violations ?? []).length} label={`換教室 ${a.room_changes ?? 0} 門，違反規則 ${(a.room_rule_violations ?? []).length}`} />}
             <Dot ok={Math.abs(r.model_objective - r.checker_objective) < 0.1} label={`交叉驗證：模型 ${r.model_objective}／獨立檢查 ${r.checker_objective}`} />
             <span className="muted">求解 {r.status === "OPTIMAL" ? "已證明最佳" : "20 秒內找到的最佳可行解（未證明最佳）"} · {r.seconds}s · 本系 {r.units} 個場次，可搬 {r.movable}、共用固定 {r.shared_fixed}</span>
           </div>
@@ -112,11 +117,13 @@ export default function Optimize() {
 
       {r && <section className="card">
         <h2>建議搬動（{r.moves.length} 門）</h2>
-        {r.moves.length ? <div className="scroll"><table><thead><tr><th>課程</th><th>年級</th><th>教師</th><th>教室</th><th>原時段</th><th>建議時段</th></tr></thead>
+        {r.moves.length ? <div className="scroll"><table><thead><tr><th>課程</th><th>年級</th><th>教師</th><th>教室</th><th>原時段</th><th>建議時段</th>{r.rooms_enabled && <th>建議教室</th>}</tr></thead>
           <tbody>{r.moves.map((m) => <tr key={m.ids.join()}><td>{m.name} <span className="muted">{m.required ? "必修" : "選修"} {m.ids.join("/")}</span></td>
-            <td>{m.grade}</td><td>{m.teachers.join("、")}</td><td className="muted">{m.rooms.join("、")}</td><td>{m.from}</td><td><b>{m.to}</b></td></tr>)}</tbody></table></div>
+            <td>{m.grade}</td><td>{m.teachers.join("、")}</td><td className="muted">{m.rooms.join("、")}</td><td>{m.from}</td><td>{m.time_changed === false ? <span className="muted">不變</span> : <b>{m.to}</b>}</td>
+            {r.rooms_enabled && <td>{m.to_room ? <b>{m.to_room}</b> : <span className="muted">不變</span>}</td>}</tr>)}</tbody></table></div>
           : <p className="muted">現況已是此方案下的最佳排法。</p>}
-        <p className="muted">建議時段已避開該教師在全校其他課、該教室（單一教室的課）的既有時段。實際採用前仍需與授課教師確認。</p>
+        <p className="muted">建議時段已避開該教師在全校其他課、該教室的既有時段，且不新增任何教室撞期。
+          {r.rooms_enabled ? ` 本系可換教室的場次 ${r.room_flexible_units ?? 0} 個；教室容量以歷年最多容納人數估計（110-1～115-1）。` : ""}實際採用前仍需與授課教師、系辦確認。</p>
       </section>}
 
       {r && <section className="card">
@@ -144,8 +151,8 @@ export default function Optimize() {
 
       {summary.length > 0 && <section className="card">
         <h2>全校總覽：加權重修衝堂分數與班級負擔</h2>
-        <div className="scroll"><table><thead><tr><th>系所</th><th className="num">現況</th><th className="num">A 少改動</th><th className="num">A 搬動</th><th className="num">B 大改動</th><th className="num">B 搬動</th><th className="num">負擔超出（現況→A→B）</th><th className="num">標準缺開</th><th>新增衝突</th><th>交叉驗證</th></tr></thead>
-          <tbody>{summary.map((s) => <tr key={s.dept} onClick={() => setDept(s.dept)} style={{ cursor: "pointer" }}>
+        <div className="scroll"><table><thead><tr><th>系所</th><th className="num">現況</th><th className="num">A 少改動</th><th className="num">A 搬動</th><th className="num">B 大改動</th><th className="num">B 搬動</th><th className="num">負擔超出（現況→A→B）</th><th className="num">標準缺開</th><th>新增衝突</th><th>交叉驗證</th>{roomsOn && <th className="num">換教室（A / B）</th>}</tr></thead>
+          <tbody>{summary.map((s0) => { const s = roomsOn && s0.AR && s0.BR ? { ...s0, A: s0.AR, B: s0.BR } : s0; return <tr key={s.dept} onClick={() => setDept(s.dept)} style={{ cursor: "pointer" }}>
             <td>{s.dept}</td><td className="num">{s.A.retake_before}</td>
             <td className="num">{s.A.retake_after} {s.A.retake_before ? <span className="muted">(−{pct(s.A.retake_after, s.A.retake_before)})</span> : null}</td><td className="num">{s.A.moves}</td>
             <td className="num">{s.B.retake_after} {s.B.retake_before ? <span className="muted">(−{pct(s.B.retake_after, s.B.retake_before)})</span> : null}</td><td className="num">{s.B.moves}</td>
@@ -153,8 +160,9 @@ export default function Optimize() {
             <td className="num">{s.A.missing}</td>
             <td>{s.A.new_conflicts === 0 && s.B.new_conflicts === 0 ? <Dot ok label="0" /> : <Dot ok={false} label={`${s.A.new_conflicts + s.B.new_conflicts}`} />}</td>
             <td>{Math.abs(s.A.model - s.A.checker) < 0.1 && Math.abs(s.B.model - s.B.checker) < 0.1 ? <Dot ok label="一致" /> : <Dot ok={false} label="不一致" />}</td>
-          </tr>)}</tbody></table></div>
-        <p className="muted">點任一列可查看該系細節。</p>
+            {roomsOn && <td className="num">{s.A.room_changes ?? 0} / {s.B.room_changes ?? 0}</td>}
+          </tr>; })}</tbody></table></div>
+        <p className="muted">點任一列可查看該系細節。{roomsOn ? "目前顯示「允許換教室」的結果。" : "勾選上方「允許換教室」可比較同時換教室的結果。"}</p>
       </section>}
     </div>
   );

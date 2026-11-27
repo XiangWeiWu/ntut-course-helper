@@ -25,9 +25,11 @@ from backend.domain.load import Balance, windows
 from backend.domain.timeslots import DAYS, PERIODS
 from .data import Unit, block_options, block_slots, dept_units, same_block, slots
 from .risk import risk_of
+from .rooms import allowed_rooms
 
 W_SAME, W_MOVE, W_P1 = 0.5, 0.15, 0.05
 W_LOAD = 0.3
+W_ROOM_CHANGE = 0.1      # 換教室的小額扣分：能不換就不換
 CLASS_BALANCE = Balance(max_consec=3, max_daily=6)
 SCALE = 100
 
@@ -67,13 +69,15 @@ def build_pairs(units: list[Unit], courses_by_id: dict[str, Course], alt: dict[s
 
 
 def conflict_neighbors(u: Unit, other_teachers: list[str], other_rooms: list[str], other_classes: list[str],
-                       other_required: bool) -> bool:
-    """兩個場次是否「不可同時上課」：共用教師、共用（單一）教室，或同班必修。"""
-    return bool(set(u.teachers) & set(other_teachers) or set(u.room_keys) & set(other_rooms)
+                       other_required: bool, use_rooms: bool = True) -> bool:
+    """兩個場次是否「不可同時上課」：共用教師、共用（單一）教室，或同班必修。
+    use_rooms=False：教室改由「教室指派」的限制處理（允許換教室時）。"""
+    return bool(set(u.teachers) & set(other_teachers) or (use_rooms and set(u.room_keys) & set(other_rooms))
                 or (u.required and other_required and set(u.classes) & set(other_classes)))
 
 
-def fixed_blockers(u: Unit, units: list[Unit], courses: list[Course], mov_ids: set[str], movable_uids: set[str]) -> set[str]:
+def fixed_blockers(u: Unit, units: list[Unit], courses: list[Course], mov_ids: set[str], movable_uids: set[str],
+                   use_rooms: bool = True) -> set[str]:
     """可搬場次 u 不能去的時段：與 u 不可同時上課的固定課所佔時段，扣掉「原本就重疊」的那幾節（現況保留）。"""
     us = slots(u.time)
     out = set()
@@ -85,12 +89,15 @@ def fixed_blockers(u: Unit, units: list[Unit], courses: list[Course], mov_ids: s
         req = x.required if x else False
         cls = x.classes if x else []
         rooms = c.classrooms if len(c.classrooms) == 1 else []
-        if conflict_neighbors(u, c.teachers, rooms, cls, req):
+        if conflict_neighbors(u, c.teachers, rooms, cls, req, use_rooms):
             out |= slots(c.time) - us
     return out
 
 
-def solve_dept(dept: str, courses: list[Course], scenario: str = "A", time_limit: float = 20.0) -> dict:
+def solve_dept(dept: str, courses: list[Course], scenario: str = "A", time_limit: float = 20.0,
+               rooms: bool = False) -> dict:
+    """rooms=True：同時調整教室（規則見 rooms.py）。教室撞期改由「每間教室、每一節的使用數」限制：
+    不超過現況（原本 1 個就最多 1 個；現況已重疊的節次只允許原本在那裡的場次）。"""
     t0 = time.time()
     by_id = {c.id: c for c in courses}
     units = dept_units(dept, courses)
@@ -101,12 +108,22 @@ def solve_dept(dept: str, courses: list[Course], scenario: str = "A", time_limit
     alt = alternatives(courses)
     pairs, risk = build_pairs(units, by_id, alt)
 
+    # 允許換教室的場次與其候選教室（第一個是目前教室）
+    cur_rooms = {r for c in courses for r in c.classrooms}
+    need = {u.uid: sum(by_id[i].people for i in u.ids) for u in units}
+    R = {}
+    if rooms:
+        for u in mov:
+            if len(u.rooms) == 1:
+                R[u.uid] = allowed_rooms(u.name, u.code, u.rooms, need[u.uid], cur_rooms)
+    use_rooms = not rooms
+
     m = cp_model.CpModel()
     x: dict[tuple[str, int], list] = {}
     occ = defaultdict(list)
     obj = []
     for u in mov:
-        blocked = fixed_blockers(u, units, courses, mov_ids, mov_uids)
+        blocked = fixed_blockers(u, units, courses, mov_ids, mov_uids, use_rooms)
         for bi, b in enumerate(u.blocks):
             opts = []
             for o in block_options(b):
@@ -143,11 +160,51 @@ def solve_dept(dept: str, courses: list[Course], scenario: str = "A", time_limit
     # 可搬 × 可搬：不可同時上課且原本不重疊 → 不得重疊
     for i, u in enumerate(mov):
         for v in mov[i + 1:]:
-            if not conflict_neighbors(u, v.teachers, v.room_keys, v.classes, v.required):
+            if not conflict_neighbors(u, v.teachers, v.room_keys, v.classes, v.required, use_rooms):
                 continue
             kept = slots(u.time) & slots(v.time)                     # 現況已重疊的節次：保留
             for sl in (possible(u.uid) & possible(v.uid)) - kept:
                 m.Add(sum(occ[(u.uid, sl)]) + sum(occ[(v.uid, sl)]) <= 1)
+
+    ry: dict[str, dict[str, object]] = {}
+    if rooms:
+        unit_of = {i: x_.uid for x_ in units for i in x_.ids}
+        sess = lambda c: unit_of.get(c.id, "c" + c.id)
+        orig_occ: dict[tuple[str, str], set] = defaultdict(set)      # (教室, 節次) → 原本的場次
+        for c in courses:
+            if c.mask and len(c.classrooms) == 1:
+                for sl in slots(c.time):
+                    orig_occ[(c.classrooms[0], sl)].add(sess(c))
+        for uid, cand in R.items():
+            if len(cand) > 1:
+                ry[uid] = {r: m.NewBoolVar(f"room_{uid}_{r}") for r in cand}
+                m.AddExactlyOne(ry[uid].values())
+                for r, v in ry[uid].items():
+                    m.AddHint(v, 1 if r == cand[0] else 0)
+                obj.append((W_ROOM_CHANGE, 1 - ry[uid][cand[0]]))
+            else:
+                ry[uid] = {cand[0]: 1}
+        for r in {r for cand in R.values() for r in cand}:
+            users = [uid for uid, cand in R.items() if r in cand]
+            for sl in set().union(*(possible(uid) for uid in users)):
+                orig = orig_occ.get((r, sl), set())
+                base = sum(1 for ss in orig if ss not in R)              # 固定不動、在這間教室的場次
+                terms = []
+                for uid in users:
+                    o = occ.get((uid, sl), [])
+                    if not o:
+                        continue
+                    yr = ry[uid][r]
+                    if isinstance(yr, int):
+                        term = sum(o)
+                    else:
+                        term = m.NewBoolVar("")
+                        m.Add(term >= sum(o) + yr - 1)
+                    if len(orig) >= 2 and uid not in orig:
+                        m.Add(term == 0)                                 # 現況已重疊的節次：只允許原本在那裡的場次
+                    terms.append(term)
+                if terms:
+                    m.Add(sum(terms) + base <= max(1, len(orig)))
 
     const = 0.0
     for p in pairs:
@@ -215,6 +272,10 @@ def solve_dept(dept: str, courses: list[Course], scenario: str = "A", time_limit
         for opts in x.values():
             for _, v in opts:
                 m.Add(v == sv.Value(v))
+        for rs in ry.values():
+            for v in rs.values():
+                if not isinstance(v, int):
+                    m.Add(v == sv.Value(v))
         sv2 = cp_model.CpSolver()
         sv2.parameters.max_time_in_seconds = 10.0
         sv2.parameters.num_workers = 8
@@ -230,8 +291,15 @@ def solve_dept(dept: str, courses: list[Course], scenario: str = "A", time_limit
                     if sv.Value(v):
                         t[o.day] += o.periods
             new_time[u.uid] = t
+    new_room = {}
+    if new_time:
+        for uid, rs in ry.items():
+            for r, v in rs.items():
+                if (v if isinstance(v, int) else sv.Value(v)) and r != R[uid][0]:
+                    new_room[uid] = r
     return {
         "dept": dept, "scenario": scenario, "status": status, "seconds": round(time.time() - t0, 2),
         "model_objective": round(sv.ObjectiveValue() / SCALE + const, 2) if new_time else None,
         "units": units, "pairs": pairs, "risk": risk, "new_time": new_time, "alt": alt,
+        "new_room": new_room, "room_candidates": R, "need": need,
     }

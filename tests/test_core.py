@@ -320,3 +320,52 @@ def test_crowd_pricing_reduces_overload():
     assert best["excess_seats"] == min(x["excess_seats"] for x in h)
     if r["best_round"] > 0:
         assert r["prices"] and all(v > 0 for v in r["prices"].values())
+
+
+# ---------- 換教室 ----------
+from backend.timetable.rooms import allowed_rooms, building, catalog, is_restricted
+
+
+def test_room_change_unlocks_better_slot():
+    """唯一能避開衝堂的時段（週三 5-6），原教室已被他系課佔用；同棟另一間空著 → 只有允許換教室才解得開。"""
+    busy = {d: ["1", "2", "3", "4", "5", "6", "7", "8", "9"] for d in ["mon", "tue", "thu", "fri"]}
+    busy["wed"] = ["1", "2", "3", "4", "7", "8", "9"]
+    cs = [
+        _c("1", "微積分", ["測試一"], "●", {"mon": ["1", "2"]}, "甲", "六教224"),
+        _c("2", "高等選修", ["測試三"], "★", {"mon": ["1", "2"]}, "乙", "六教327", people=40),
+        _c("3", "他系課", ["其他二"], "★", busy, "乙", "R9"),                          # 乙老師只剩週三 5-6
+        _c("4", "他系課二", ["其他三"], "★", {"wed": ["5", "6"]}, "丙", "六教327"),     # 原教室週三 5-6 被佔
+        _c("5", "他系課三", ["其他四"], "★", {"fri": ["9"]}, "丁", "六教427"),          # 讓六教427 出現在本學期
+    ]
+    a = report("測試", cs, "A", 10)
+    ar = report("測試", cs, "AR", 10)
+    assert a["after"]["retake_pairs"] == 1                     # 只換時段：解不開
+    assert ar["after"]["retake_pairs"] == 0                    # 允許換教室：解開
+    mv = ar["moves"][0]
+    assert mv["to"] == "三56" and building(mv["to_room"]) == "六教" and mv["to_room"] != "六教327"
+    for k in ("teacher_violations", "room_violations", "class_required_conflicts"):
+        assert ar["after"][k] == 0
+    assert ar["after"]["room_rule_violations"] == []
+    assert abs(ar["model_objective"] - ar["checker_objective"]) < 0.05
+
+
+def test_lab_courses_only_use_historical_rooms(courses):
+    cat = catalog()
+    cur = {r for c in courses for r in c.classrooms}
+    n = 0
+    for c in courses:
+        if len(c.classrooms) == 1 and is_restricted(c.name, c.classrooms[0]):
+            rooms = allowed_rooms(c.name, c.code, c.classrooms, c.people, cur)
+            assert set(rooms[1:]) <= set(cat["code_rooms"].get(c.code, []))
+            n += 1
+    assert n > 20
+
+
+def test_general_courses_stay_in_building_with_capacity(courses):
+    cat = catalog()
+    cur = {r for c in courses for r in c.classrooms}
+    for c in courses[:400]:
+        if len(c.classrooms) == 1 and not is_restricted(c.name, c.classrooms[0]):
+            for r in allowed_rooms(c.name, c.code, c.classrooms, c.people, cur)[1:]:
+                assert building(r) == building(c.classrooms[0]) and r not in cat["lab_rooms"]
+                assert cat["capacity"][r] >= c.people

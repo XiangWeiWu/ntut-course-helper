@@ -14,7 +14,7 @@ from backend.domain.courses import REQUIRED_TYPES, Course
 from backend.ingest.load import RAW, SNAPSHOT, parse_home_class
 from .data import DAY5, DAYSEQ, Unit, slots
 from backend.domain.load import load_excess
-from .optimize import CLASS_BALANCE, W_LOAD, W_MOVE, W_P1, solve_dept
+from .optimize import CLASS_BALANCE, W_LOAD, W_MOVE, W_P1, W_ROOM_CHANGE, solve_dept
 
 DAY_ZH = {"sun": "日", "mon": "一", "tue": "二", "wed": "三", "thu": "四", "fri": "五", "sat": "六"}
 
@@ -23,31 +23,54 @@ def time_text(t: dict) -> str:
     return " ".join(f"{DAY_ZH[d]}{''.join(ps)}" for d, ps in t.items() if ps) or "—"
 
 
-def evaluate(units: list[Unit], times: dict[str, dict], movable: set[str], pairs, courses: list[Course]) -> dict:
-    """新增衝突＝不可同時上課（共用教師／共用單一教室／同班必修）的兩門課，在「原本沒有重疊的節次」上重疊。
-    逐一比對每個被搬的場次與全校其他所有課（含本系其他場次），不使用模型的任何結構。"""
+def evaluate(units: list[Unit], times: dict[str, dict], movable: set[str], pairs, courses: list[Course],
+             rooms_new: dict[str, str] | None = None) -> dict:
+    """新增衝突＝不可同時上課（共用教師／同班必修）的兩門課，在「原本沒有重疊的節次」上重疊；
+    教室：兩個場次「現在在同一間教室」且在「原本不是同教室同節次」的節次重疊。
+    逐一比對每個被搬的場次與全校其他所有課（含本系其他場次），不使用模型的任何結構。
+    rooms_new：換了教室的場次 → 新教室；另外依 rooms.py 的規則獨立檢查每次換教室是否合規。"""
+    RN = rooms_new or {}
     S = {u.uid: slots(times.get(u.uid, u.time)) for u in units}
     O = {u.uid: slots(u.time) for u in units}
     U = {u.uid: u for u in units}
     in_units = {i for u in units for i in u.ids}
-    occupants = [(f"u{u.uid}", set(u.teachers), set(u.room_keys), set(u.classes), u.required, O[u.uid], S[u.uid])
+    r0 = {u.uid: (u.room_keys[0] if u.room_keys else None) for u in units}
+    r1 = {u.uid: RN.get(u.uid, r0[u.uid]) for u in units}
+    occupants = [(f"u{u.uid}", set(u.teachers), r0[u.uid], r1[u.uid], set(u.classes), u.required, O[u.uid], S[u.uid])
                  for u in units]
-    occupants += [(f"c{c.id}", set(c.teachers), set(c.classrooms) if len(c.classrooms) == 1 else set(), set(), False,
-                   slots(c.time), slots(c.time)) for c in courses if c.mask and c.id not in in_units]
+    for c in courses:
+        if c.mask and c.id not in in_units:
+            rr = c.classrooms[0] if len(c.classrooms) == 1 else None
+            occupants.append((f"c{c.id}", set(c.teachers), rr, rr, set(), False, slots(c.time), slots(c.time)))
     new = {"teacher": 0, "room": 0, "class": 0}
     seen = set()
     for uid in movable:
         u = U[uid]
-        for key, ts, rs, cl, req, orig, now in occupants:
+        for key, ts, ro, rn, cl, req, orig, now in occupants:
             if key == f"u{uid}" or frozenset((key, f"u{uid}")) in seen:
                 continue
             seen.add(frozenset((key, f"u{uid}")))
-            if not ((S[uid] & now) - (O[uid] & orig)):          # 只有原本就重疊的節次 → 不算新增
-                continue
-            new["teacher"] += bool(set(u.teachers) & ts)
-            new["room"] += bool(set(u.room_keys) & rs)
-            new["class"] += bool(u.required and req and set(u.classes) & cl)
+            if (S[uid] & now) - (O[uid] & orig):          # 只有原本就重疊的節次 → 不算新增
+                new["teacher"] += bool(set(u.teachers) & ts)
+                new["class"] += bool(u.required and req and set(u.classes) & cl)
+            if r1[uid] and r1[uid] == rn:
+                kept = (O[uid] & orig) if (r0[uid] == ro == rn) else set()
+                new["room"] += bool((S[uid] & now) - kept)
     tv, rv, cv = new["teacher"], new["room"], new["class"]
+    # 換教室規則（獨立檢查）
+    from .rooms import building, catalog, is_restricted
+    cat = catalog()
+    people = {c.id: c.people for c in courses}
+    room_rule = []
+    for uid, r in RN.items():
+        u, cur = U[uid], r0[uid]
+        if is_restricted(u.name, cur):
+            ok = r in cat["code_rooms"].get(u.code, [])
+        else:
+            ok = (building(r) == building(cur) and r not in set(cat["lab_rooms"])
+                  and cat["capacity"].get(r, 0) >= sum(people[i] for i in u.ids))
+        if not ok:
+            room_rule.append(f"{u.name}：{cur}→{r}")
     conflicts, retake, same = [], 0.0, 0.0
     for p in pairs:
         if S[p.u] & S[p.l]:
@@ -78,7 +101,7 @@ def evaluate(units: list[Unit], times: dict[str, dict], movable: set[str], pairs
             load_rows.append({"class": k, "grade": g[1] if g else 0, "consec_excess": ex["consec_excess"],
                               "daily_excess": ex["daily_excess"],
                               "worst": max(ex["longest_run"].values()), "max_day": max(ex["per_day"].values())})
-    total = retake + same + W_MOVE * moved_periods + W_P1 * p1 + W_LOAD * load_total
+    total = retake + same + W_MOVE * moved_periods + W_P1 * p1 + W_LOAD * load_total + W_ROOM_CHANGE * len(RN)
     upper_hit = defaultdict(set)
     for p in conflicts:
         if p.kind == "retake":
@@ -92,6 +115,7 @@ def evaluate(units: list[Unit], times: dict[str, dict], movable: set[str], pairs
         "retake_pairs": sum(p.kind == "retake" for p in conflicts),
         "same_grade_pairs": sum(p.kind == "same_grade" for p in conflicts),
         "teacher_violations": tv, "room_violations": rv, "class_required_conflicts": cv,
+        "room_changes": len(RN), "room_rule_violations": room_rule,
         "moved_periods": moved_periods,
         "class_load_excess": load_total, "class_load": load_rows,
         "upper_affected": {g: f"{len(upper_hit[g])}/{len(upper_all[g])}" for g in sorted(upper_all) if g >= 2},
@@ -177,12 +201,14 @@ def cohort_check(dept: str, units: list[Unit], times: dict, courses: list[Course
 
 # ---------------- 報告 ----------------
 def report(dept: str, courses: list[Course], scenario: str = "A", time_limit: float = 20.0) -> dict:
-    r = solve_dept(dept, courses, scenario, time_limit)
+    """scenario：A（少改動）、B（大改動）；加 R（AR、BR）＝同時允許換教室。"""
+    base, rooms = scenario[0], scenario.endswith("R")
+    r = solve_dept(dept, courses, base, time_limit, rooms=rooms)
     units, pairs, risk = r["units"], r["pairs"], r["risk"]
     U = {u.uid: u for u in units}
-    movable = {u.uid for u in units if u.movable(scenario)}
+    movable = {u.uid for u in units if u.movable(base)}
     before = evaluate(units, {}, movable, pairs, courses)
-    after = evaluate(units, r["new_time"], movable, pairs, courses) if r["new_time"] else before
+    after = evaluate(units, r["new_time"], movable, pairs, courses, r["new_room"]) if r["new_time"] else before
 
     def conflict_rows(ev, times):
         rows = []
@@ -199,10 +225,12 @@ def report(dept: str, courses: list[Course], scenario: str = "A", time_limit: fl
     moves = []
     for uid, t in r["new_time"].items():
         u = U[uid]
-        if slots(t) != slots(u.time):
+        new_room = r["new_room"].get(uid)
+        if slots(t) != slots(u.time) or new_room:
             moves.append({"ids": u.ids, "name": u.name, "teachers": u.teachers, "rooms": u.rooms,
                           "grade": u.grade, "required": u.required,
-                          "from": time_text(u.time), "to": time_text(t)})
+                          "from": time_text(u.time), "to": time_text(t),
+                          "to_room": new_room, "time_changed": slots(t) != slots(u.time)})
     strip = lambda e: {k: v for k, v in e.items() if not k.startswith("_")}
     risk_rows = sorted(({"name": U[k].name, "grade": U[k].grade, "teachers": U[k].teachers,
                          "alternatives": r["alt"].get(U[k].name, 1), **v} for k, v in risk.items()),
@@ -227,6 +255,8 @@ def report(dept: str, courses: list[Course], scenario: str = "A", time_limit: fl
         "cohorts": cohort_check(dept, units, r["new_time"], courses),
         "cohorts_before": cohort_check(dept, units, {}, courses),
         "risk": risk_rows,
+        "rooms_enabled": rooms,
+        "room_flexible_units": sum(1 for c in r["room_candidates"].values() if len(c) > 1),
     }
 
 
