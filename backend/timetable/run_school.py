@@ -68,7 +68,7 @@ def apply_state(courses, units, state_time, state_room, exclude: set[str]):
     return list(mod.values())
 
 
-def improve(sc, r, groups, courses, passes=2, tl=10.0):
+def improve(sc, r, groups, courses, passes=2, tl=10.0, keep_option=False):
     """依系所輪流改善（大鄰域搜尋）。"""
     base, rooms = sc[0], sc.endswith("R")
     units = [u for _, us in groups for u in us]
@@ -80,7 +80,8 @@ def improve(sc, r, groups, courses, passes=2, tl=10.0):
             mod = apply_state(courses, units, st_t, st_r, uids)
             cur_t = {k: v for k, v in st_t.items() if k in uids}
             cur_r = {k: v for k, v in st_r.items() if k in uids}
-            rr = solve_units([(d, us)], mod, base, tl, rooms=rooms, hints=cur_t, room_hints=cur_r, orig_courses=courses)
+            rr = solve_units([(d, us)], mod, base, tl, rooms=rooms, hints=cur_t, room_hints=cur_r, orig_courses=courses,
+                            keep_option=keep_option)
             if not rr["new_time"]:
                 continue
             mov = {u.uid for u in us if u.movable(base)}

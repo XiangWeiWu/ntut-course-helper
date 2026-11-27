@@ -1,5 +1,5 @@
 import { useTerm } from "../term";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { get, type Course } from "../api";
 import ClassGrid from "../components/ClassGrid";
 import { applyMoves } from "../classgrid";
@@ -48,12 +48,13 @@ export default function Optimize() {
   const [tq, setTq] = useState("");
   const [tres, setTres] = useState<{ name: string; scenario: string; moves: Move[] } | null>(null);
   const [terr, setTerr] = useState("");
+  const tseq = useRef(0);     // 只採用最後一次查詢的回應（避免較慢的舊回應覆蓋新結果）
   const searchTeacher = () => {
-    const q = tq.trim();
+    const q = tq.trim(), my = ++tseq.current;
     if (!q) { setTres(null); return; }
     setTerr("");
     get<{ name: string; scenario: string; moves: Move[] }>(`/api/timetable/teacher?name=${encodeURIComponent(q)}&scenario=${scen}`)
-      .then(setTres).catch((e) => setTerr(String(e)));
+      .then((r) => my === tseq.current && setTres(r)).catch((e) => my === tseq.current && setTerr(String(e)));
   };
   useEffect(() => {          // 輸入或切換方案時自動查詢（延遲 300ms）
     const t = setTimeout(searchTeacher, 300);

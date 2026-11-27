@@ -119,12 +119,14 @@ def solve_dept(dept: str, courses: list[Course], scenario: str = "A", time_limit
 def solve_units(groups: list[tuple[str, list[Unit]]], courses: list[Course], scenario: str = "A",
                 time_limit: float = 20.0, rooms: bool = False, keep_days: bool = True,
                 hints: dict[str, dict] | None = None, room_hints: dict[str, str] | None = None,
-                orig_courses: list[Course] | None = None) -> dict:
+                orig_courses: list[Course] | None = None, keep_option: bool = False) -> dict:
     """可同時最佳化多個系所（全校聯合）：跨系的教師、教室衝突在同一個模型中處理。
     groups：[(系所, 該系場次)]；場次 uid 須唯一（全校聯合時以「系所:」為前綴）。
     rooms=True：同時調整教室（規則見 rooms.py）；教室撞期改由「每間教室、每一節的使用數」限制。
     keep_days=True：課只能搬到「該課所有老師目前都有授課的星期」（或原本的星期）。
     hints：場次 uid → 建議時段（例如各系分開求解的結果），作為初始解提示。
+    keep_option=True：學生角度的最壞情況保證（max-min）——每個 2 年級以上的班 × 同系低年級必修，
+    若原課表至少有一班（全校同名課）不與本班必修衝堂，最佳化後仍至少一班（預設關閉，見 experiments equity）。
     orig_courses：真正的原始課表。輪流改善時 courses 是「其他系已搬動」的狀態，
     「原本就重疊、可保留」只能以原始課表判斷，否則本系的課可能回到已被他系佔用的原時段。"""
     t0 = time.time()
@@ -312,6 +314,8 @@ def solve_units(groups: list[tuple[str, list[Unit]]], courses: list[Course], sce
             m.Add(e >= sum(day) - B.max_daily)
             obj.append((W_LOAD, e))
 
+    n_keep = add_keep_option(m, courses, orig_by_id, mov, occ, poss) if keep_option else 0
+
     m.Minimize(sum(int(round(w * SCALE)) * v for w, v in obj if w))   # v 可為變數或線性式
     sv = cp_model.CpSolver()
     sv.parameters.max_time_in_seconds = time_limit
@@ -357,4 +361,70 @@ def solve_units(groups: list[tuple[str, list[Unit]]], courses: list[Course], sce
         "units": units, "pairs": pairs, "risk": risk, "new_time": new_time, "alt": alt,
         "new_room": new_room, "room_candidates": R, "need": need,
         "bound": round(bound, 2) if bound is not None else None,   # CP-SAT 證明的下界：真正最佳值 ≥ 此值
+        "keep_option_constraints": n_keep,
     }
+
+
+def option_combos(courses: list[Course]) -> list[tuple[str, list[str], str, list[str]]]:
+    """(班名, 該班必修課號, 低年級必修課名, 全校同名且有開的課號)：2 年級以上的班 × 同系較低年級班的必修。"""
+    from backend.sim.population import all_home_classes
+    by_id = {c.id: c for c in courses}
+    by_name: dict[str, list[str]] = defaultdict(list)
+    for c in courses:
+        if c.mask and c.people > 0:
+            by_name[c.name].append(c.id)
+    classes = all_home_classes(courses)
+    out = []
+    for C in classes:
+        if C.grade < 2:
+            continue
+        own = [i for i in C.required if i in by_id]
+        lower = sorted({by_id[i].name for L in classes if L.dept == C.dept and L.grade < C.grade
+                        for i in L.required if i in by_id})
+        for n in lower:
+            secs = [i for i in by_name.get(n, []) if i not in set(own)]
+            if secs:
+                out.append((C.name, own, n, secs))
+    return out
+
+
+def add_keep_option(m, courses, orig_by_id, mov, occ, poss) -> int:
+    """原本至少有一班可修（不與本班必修衝堂）的組合，最佳化後仍至少一班。回傳加入的組合數。"""
+    by_id = {c.id: c for c in courses}
+    mov_of = {i: u.uid for u in mov for i in u.ids}
+
+    def poss_id(i):
+        return poss[mov_of[i]] if i in mov_of else slots(by_id[i].time)
+
+    def occ_id(i, sl):
+        if i in mov_of:
+            return occ.get((mov_of[i], sl), []), 0
+        return [], 1 if sl in slots(by_id[i].time) else 0
+
+    n = 0
+    for _, own, _, secs in option_combos(courses):
+        orig_req = set().union(*[slots(orig_by_id[i].time) for i in own if i in orig_by_id])
+        free0 = [s for s in secs if s in orig_by_id and not (slots(orig_by_id[s].time) & orig_req)]
+        if not free0:
+            continue
+        involved = set(own) | set(free0)
+        if not involved & set(mov_of):
+            continue                                   # 全部固定：狀態不會變
+        req_poss = set().union(*[poss_id(i) for i in own]) if own else set()
+        if any(s not in mov_of and not (poss_id(s) & req_poss) for s in free0):
+            continue                                   # 有一班固定且本班必修不可能搬過去 → 一定還有一班
+        fs = []
+        for s in free0:
+            f = m.NewBoolVar("")
+            for r in own:
+                for sl in poss_id(s) & poss_id(r):
+                    a, ca = occ_id(s, sl)
+                    b, cb = occ_id(r, sl)
+                    if ca and cb:
+                        m.Add(f == 0)
+                    else:
+                        m.Add(f + sum(a) + ca + sum(b) + cb <= 2)
+            fs.append(f)
+        m.AddBoolOr(fs)
+        n += 1
+    return n

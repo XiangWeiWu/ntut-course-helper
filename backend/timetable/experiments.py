@@ -14,6 +14,7 @@ python -m backend.timetable.experiments gap --scenario A --time-limit 20
 python -m backend.timetable.experiments sens --depts 工管 資工 電機 機械 化工 --time-limit 20
 python -m backend.timetable.experiments global-bound --scenario A --time-limit 300
 python -m backend.timetable.experiments equity
+python -m backend.timetable.experiments keep-option --scenario A --time-limit 300
 """
 from __future__ import annotations
 
@@ -112,34 +113,18 @@ def sens(depts: list[str], tl: float, sc: str = "B"):
     (OUT / f"sens_{sc}.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
-def equity(scenarios=("A", "B", "AR", "BR")):
-    from backend.sim.population import all_home_classes
+def equity(scenarios=("A", "B", "AR", "BR"), report_dir=None, write=True):
     from .run_school import parse_time_text
+    report_dir = report_dir or ROOT / "reports" / "timetable"
     courses = list(load_term(*CURRENT_TERM))
-    by_id = {c.id: c for c in courses}
     groups = school_groups(courses)
     sl = lambda t: {(d, p) for d, ps in t.items() for p in ps}
-    by_name: dict[str, list[str]] = {}
-    for c in courses:
-        if c.mask and c.people > 0:
-            by_name.setdefault(c.name, []).append(c.id)
-    classes = all_home_classes(courses)
-    combos = []
-    for C in classes:
-        if C.grade < 2:
-            continue
-        own = set(C.required)
-        lower = sorted({by_id[i].name for L in classes if L.dept == C.dept and L.grade < C.grade
-                        for i in L.required if i in by_id})
-        for n in lower:
-            secs = [i for i in by_name.get(n, []) if i not in own]
-            if secs:
-                combos.append((C, n, secs))
+    combos = optimize.option_combos(courses)       # 與 keep_option 限制使用同一個定義
 
     def free(tm):
         out = []
-        for C, n, secs in combos:
-            req = set().union(*[sl(tm[i]) for i in C.required if i in tm])
+        for _, own, _, secs in combos:
+            req = set().union(*[sl(tm[i]) for i in own])
             out.append(sum(not (sl(tm[i]) & req) for i in secs))
         return out
 
@@ -149,7 +134,7 @@ def equity(scenarios=("A", "B", "AR", "BR")):
     for sc in scenarios:
         tm = dict(base_tm)
         for d, _ in groups:
-            p = ROOT / "reports" / "timetable" / f"{d}_{sc}.json"
+            p = report_dir / f"{d}_{sc}.json"
             if p.exists():
                 for m in json.loads(p.read_text(encoding="utf-8"))["moves"]:
                     if m.get("time_changed", True):
@@ -159,18 +144,51 @@ def equity(scenarios=("A", "B", "AR", "BR")):
         res["scenarios"][sc] = {
             "more": sum(b > a for a, b in zip(base, f)), "fewer": sum(b < a for a, b in zip(base, f)),
             "zero_after": sum(x == 0 for x in f), "zero_resolved": sum(a == 0 < b for a, b in zip(base, f)),
-            "zero_new": [{"class": combos[k][0].name, "course": combos[k][1], "before": base[k]}
+            "zero_new": [{"class": combos[k][0], "course": combos[k][2], "before": base[k]}
                          for k in range(len(f)) if f[k] == 0 < base[k]]}
         r = res["scenarios"][sc]
         print(sc, {k: (len(v) if isinstance(v, list) else v) for k, v in r.items()}, flush=True)
-    OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "equity.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+    if write:
+        OUT.mkdir(parents=True, exist_ok=True)
+        (OUT / "equity.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
     return res
+
+
+def keep_option_run(sc: str, tl: float):
+    """加上 keep_option（最壞情況保證）重跑全校流程，結果寫到 reports/experiments/keep_option/，不覆蓋網站資料。"""
+    from backend.sim.engine import clean
+    from .check import build_report
+    from .run_school import improve, load_hints
+    courses = list(load_term(*CURRENT_TERM))
+    groups = school_groups(courses)
+    base, rooms = sc[0], sc.endswith("R")
+    hints, room_hints = load_hints(groups, sc)
+    t0 = time.time()
+    r = optimize.solve_units(groups, courses, base, tl, rooms=rooms, hints=hints, room_hints=room_hints, keep_option=True)
+    print(sc, "global", r["status"], r["model_objective"], r["bound"], "限制組合", r["keep_option_constraints"], flush=True)
+    model_obj = r["model_objective"]
+    r = improve(sc, r, groups, courses, keep_option=True)
+    units = [u for _, us in groups for u in us]
+    conf = school_new_conflicts(courses, units, r["new_time"], r["new_room"])
+    d_out = OUT / "keep_option"
+    d_out.mkdir(parents=True, exist_ok=True)
+    reports = {d: build_report(d, us, r, courses, sc) for d, us in groups}
+    for d, rep in reports.items():
+        (d_out / f"{d}_{sc}.json").write_text(json.dumps(clean(rep), ensure_ascii=False), encoding="utf-8")
+    head = {"scenario": sc, "time_limit": tl, "status": r["status"], "seconds": round(time.time() - t0, 1),
+            "model_objective": model_obj, "lns_gain": r["lns_gain"], "bound": r["bound"],
+            "keep_option_constraints": r["keep_option_constraints"],
+            "checker_objective_sum": round(sum(x["checker_objective"] for x in reports.values()), 2),
+            "retake_after": round(sum(x["after"]["retake_score"] for x in reports.values()), 2),
+            "school_new_conflicts": {k: v for k, v in conf.items() if k != "examples"}}
+    head["equity"] = equity((sc,), d_out, write=False)["scenarios"][sc]
+    (d_out / f"school_{sc}.json").write_text(json.dumps(clean(head), ensure_ascii=False, indent=1), encoding="utf-8")
+    print(head, flush=True)
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["gap", "sens", "global-bound", "equity"])
+    ap.add_argument("cmd", choices=["gap", "sens", "global-bound", "equity", "keep-option"])
     ap.add_argument("--scenario", default="A")
     ap.add_argument("--time-limit", type=float, default=20)
     ap.add_argument("--depts", nargs="*", default=["工管", "資工", "電機", "機械", "化工"])
@@ -179,6 +197,8 @@ def main():
         gap(a.scenario, a.time_limit)
     elif a.cmd == "equity":
         equity()
+    elif a.cmd == "keep-option":
+        keep_option_run(a.scenario, a.time_limit)
     elif a.cmd == "sens":
         sens(a.depts, a.time_limit, a.scenario)
     else:

@@ -148,11 +148,11 @@ def schedule_solve(r: SolveReq):
     return sols
 
 
-@lru_cache(maxsize=1)
 def _sim_file(suffix=""):
     return f"sim_{CURRENT_TERM[0]}_{CURRENT_TERM[1]}{suffix}.json"
 
 
+@lru_cache(maxsize=4)
 def _report(name):
     p = ROOT / "reports" / name
     if not p.exists():

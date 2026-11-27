@@ -79,7 +79,7 @@ export default function Graduation() {
   const proExtra = pro ?? (electivesDone.size ? 0 : est.pro), freeExtra = free ?? (electivesDone.size ? 0 : est.free);
   const proV = tickedPro + proExtra, freeV = tickedFree + freeExtra;
   const p = useMemo(() => std ? plan(std, { cohort, currentYear: CUR_YEAR, currentSem: CUR_SEM, failed, proEarned: proV, freeEarned: freeV, overload, status }) : null,
-    [std, cohort, failed, proV, freeV, overload, status]);
+    [std, cohort, failed, proV, freeV, overload, status, CUR_YEAR, CUR_SEM]);
 
   // 班級：同年級；系所全名與標準相符者排前面
   const matches = (d: string) => { const full = data?.deptMap[d]; return !!full && key.startsWith(full); };

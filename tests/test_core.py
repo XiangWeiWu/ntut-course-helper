@@ -459,3 +459,29 @@ def test_elective_cannot_newly_clash_with_own_class_elective():
     r = report("測試", cs, "A", 10)
     assert r["after"]["class_required_conflicts"] == 0
     assert not any(m["name"] == "高等選修" and m["to"] == "三56" for m in r["moves"])
+
+
+def test_keep_option_guarantees_one_free_retake_section():
+    """測試三的必修 X 與 Y 都在一12，壓到測試一的微積分 → X 有誘因搬走；X 唯一能去的二12 正好是他班微積分（測試三唯一可修的一班）。
+    keep_option=False：X 搬到二12，測試三重修微積分變成 0 班可修；keep_option=True：必須至少留一班 → X 不能去二12。"""
+    from backend.timetable.data import dept_units
+    from backend.timetable.optimize import option_combos, solve_units
+    week = ["1", "2", "3", "4", "5", "6", "7", "8", "9"]
+    full = {d: list(week) for d in ["mon", "tue", "wed", "thu", "fri"]}
+    full["mon"] = week[2:]
+    full["tue"] = week[2:]
+    cs = [
+        _c("1", "微積分", ["測試一"], "●", {"mon": ["1", "2"]}, "甲", "R1"),
+        _c("2", "微積分", ["其他一"], "●", {"tue": ["1", "2"]}, "丁", "R2"),
+        _c("3", "三年級必修X", ["測試三"], "●", {"mon": ["1", "2"]}, "乙", "R3"),
+        _c("4", "三年級必修Y", ["測試三", "其他三"], "●", {"mon": ["1", "2"]}, "丙", "R4"),
+        _c("5", "他系課", ["其他二"], "★", full, "乙", "R9"),
+    ]
+    combo = [c for c in option_combos(cs) if c[0] == "測試三" and c[2] == "微積分"]
+    assert combo and sorted(combo[0][3]) == ["1", "2"]
+    for keep, expect_tue in ((False, True), (True, False)):
+        groups = [("測試", dept_units("測試", cs, prefix="測試:"))]
+        r = solve_units(groups, cs, "A", 10, keep_option=keep)
+        x = next(u for _, us in groups for u in us if u.ids == ["3"])
+        assert r["status"] in ("OPTIMAL", "FEASIBLE")
+        assert (r["new_time"][x.uid].get("tue") == ["1", "2"]) is expect_tue, (keep, r["new_time"][x.uid])
