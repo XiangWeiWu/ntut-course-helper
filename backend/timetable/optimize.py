@@ -315,6 +315,7 @@ def solve_units(groups: list[tuple[str, list[Unit]]], courses: list[Course], sce
     sv.parameters.num_workers = 8
     st = sv.Solve(m)
     status = sv.StatusName(st)
+    bound = sv.BestObjectiveBound() / SCALE + const if st in (cp_model.OPTIMAL, cp_model.FEASIBLE) else None
     if st == cp_model.FEASIBLE:
         # 未證明最佳時，輔助變數（衝堂標記、負擔超出量）可能沒有收緊，回報的目標值會偏高。
         # 固定課表後再解一次，只讓輔助變數收緊 → 回報值＝這份課表的真實分數（與獨立檢查器可比）。
@@ -352,4 +353,5 @@ def solve_units(groups: list[tuple[str, list[Unit]]], courses: list[Course], sce
         "model_objective": round(sv.ObjectiveValue() / SCALE + const, 2) if new_time else None,
         "units": units, "pairs": pairs, "risk": risk, "new_time": new_time, "alt": alt,
         "new_room": new_room, "room_candidates": R, "need": need,
+        "bound": round(bound, 2) if bound is not None else None,   # CP-SAT 證明的下界：真正最佳值 ≥ 此值
     }
