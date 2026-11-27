@@ -8,3 +8,4 @@ __pycache__/
 *.pyc
 site/
 reports/timetable_perdept/
+.claude/worktrees/
