@@ -1,0 +1,16 @@
+{
+ "scenario": "A",
+ "status": "FEASIBLE+LNS",
+ "seconds": 490.8,
+ "model_objective": 1333.53,
+ "lns_gain": 10.14,
+ "objective_after_lns": 1323.39,
+ "checker_objective_sum": 1323.44,
+ "school_new_conflicts": {
+  "teacher": 0,
+  "room": 0,
+  "moved_courses": 501,
+  "examples": []
+ },
+ "hinted_units": 366
+}
