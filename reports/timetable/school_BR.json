@@ -1,0 +1,17 @@
+{
+ "scenario": "BR",
+ "status": "FEASIBLE+LNS",
+ "seconds": 620.2,
+ "model_objective": 1330.81,
+ "lns_gain": 73.4,
+ "objective_after_lns": 1257.41,
+ "checker_objective_sum": 1257.64,
+ "school_new_conflicts": {
+  "teacher": 0,
+  "room": 0,
+  "moved_courses": 515,
+  "checked_courses": 515,
+  "examples": []
+ },
+ "hinted_units": 570
+}

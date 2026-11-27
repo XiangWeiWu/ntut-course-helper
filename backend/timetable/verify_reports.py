@@ -5,7 +5,10 @@
 - 檢查同一課號在不同系報告中的建議是否一致（合開課必須一起搬）；
 - 為搬動清單補上 classes（合開班級）與 people（本學期修課人數；選修＜13 人＝《選課辦法》第五條
   大學部選修最低開課人數，專任教師可放寬為 10 人；搬動後若流失學生可能停開，介面會提醒）；
-- 修正 school.school_new_conflicts（moved_courses＝實際改變的課號數）。
+- 修正 school.school_new_conflicts（moved_courses＝實際改變的課號數）；
+- 重算各系 after 的「新增教師／教室／同班衝堂」：比對對象改為「已套用他系建議」的全校課表。
+  （build_report 以原始課表當他系位置；全校解中他系的課可能已搬走、空出時段，
+   本系的課搬進去會被誤判為撞期——A 方案 29 組全是這種情形，套用後為 0。）
 
 python -m backend.timetable.verify_reports [--scenarios A B AR BR] [--write]
 """
@@ -16,8 +19,8 @@ import json
 
 from backend.ingest.load import load_term
 
-from .check import school_groups, school_new_conflicts
-from .run_school import OUT, parse_time_text
+from .check import evaluate, school_groups, school_new_conflicts
+from .run_school import OUT, apply_state, parse_time_text
 
 
 def verify(sc: str, courses, groups, write: bool = False) -> dict:
@@ -51,16 +54,36 @@ def verify(sc: str, courses, groups, write: bool = False) -> dict:
     conf = school_new_conflicts(courses, units, new_time, new_room)
     out = {"scenario": sc, "reports": len(reps), "moved_units": len(seen), "unknown_moves": unknown,
            "cross_dept_mismatch": len(mismatch), "school_new_conflicts": conf}
+    base = sc[0]
+    dept_viol = {}
+    for d, us in groups:
+        if d not in reps:
+            continue
+        uids = {u.uid for u in us}
+        mod = apply_state(courses, units, new_time, new_room, uids)
+        ev = evaluate(us, {k: v for k, v in new_time.items() if k in uids}, {u.uid for u in us if u.movable(base)},
+                      [], mod, {k: v for k, v in new_room.items() if k in uids})
+        dept_viol[d] = {k: ev[k] for k in ("teacher_violations", "room_violations", "class_required_conflicts")}
+    out["dept_new_conflicts"] = sum(sum(v.values()) for v in dept_viol.values())
     if write:
-        for p, rep in reps.values():
+        for d, (p, rep) in reps.items():
             if "school" in rep:
                 rep["school"]["school_new_conflicts"] = conf
+            rep["after"].update(dept_viol[d])
+            rep["after"]["violations_basis"] = "已套用他系建議的全校課表"
             p.write_text(json.dumps(rep, ensure_ascii=False), encoding="utf-8")
         sp = OUT / f"school_{sc}.json"
         if sp.exists():
             head = json.loads(sp.read_text(encoding="utf-8"))
             head["school_new_conflicts"] = conf
             sp.write_text(json.dumps(head, ensure_ascii=False, indent=1), encoding="utf-8")
+        smp = OUT / "summary.json"
+        if smp.exists():
+            summ = json.loads(smp.read_text(encoding="utf-8"))
+            for row in summ:
+                if sc in row and row["dept"] in dept_viol:
+                    row[sc]["new_conflicts"] = sum(dept_viol[row["dept"]].values())
+            smp.write_text(json.dumps(summ, ensure_ascii=False, indent=1), encoding="utf-8")
     return out
 
 
@@ -76,7 +99,7 @@ def main():
         r = verify(sc, courses, groups, a.write)
         print(r, flush=True)
         c = r["school_new_conflicts"]
-        bad |= bool(c["teacher"] or c["room"] or r["cross_dept_mismatch"] or r["unknown_moves"])
+        bad |= bool(c["teacher"] or c["room"] or r["cross_dept_mismatch"] or r["unknown_moves"] or r["dept_new_conflicts"])
     raise SystemExit(1 if bad else 0)
 
 

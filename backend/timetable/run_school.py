@@ -148,6 +148,9 @@ def main():
                        "room_rule_violations": len(r["after"].get("room_rule_violations", []))}
         summary.append(row)
     (OUT / "summary.json").write_text(json.dumps(clean(summary), ensure_ascii=False, indent=1), encoding="utf-8")
+    from .verify_reports import verify                    # 發布前獨立複驗（並修正各系違規數的比對基準）
+    for sc in a.scenarios:
+        print(verify(sc, courses, groups, write=True), flush=True)
 
 
 if __name__ == "__main__":
