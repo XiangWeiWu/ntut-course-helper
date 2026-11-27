@@ -13,6 +13,7 @@ import json
 from collections import defaultdict
 from functools import lru_cache
 
+from backend.config import CURRENT_TERM
 from backend.ingest.load import RAW, SNAPSHOT, _prev_terms, _raw_courses
 from backend.domain.courses import from_raw
 
@@ -23,7 +24,7 @@ def _shrink(w: float, n: float, mean: float) -> float:
     return (w + N0 * mean) / (n + N0)
 
 
-def build_tables(year=115, sem=1, terms=11) -> dict:
+def build_tables(year=CURRENT_TERM[0], sem=CURRENT_TERM[1], terms=11) -> dict:
     by_code = defaultdict(lambda: [0, 0])
     for y, s in [(year, sem)] + _prev_terms(year, sem, terms - 1):
         try:

@@ -10,6 +10,7 @@ import json
 from dataclasses import replace
 from pathlib import Path
 
+from backend.config import CURRENT_TERM
 from backend.domain.timeslots import slots_of
 from backend.ingest.load import CAPACITY_META, ROOT, course_dept, load_term, parse_home_class
 from backend.sim.calibrate import load_alpha
@@ -41,7 +42,7 @@ def export_courses(year, sem):
     dump("courses.json", rows)
     dump("classes.json", [{"name": g.name, "dept": g.dept, "grade": g.grade, "size": g.size, "required": g.required}
                           for g in all_home_classes(list(cs))])
-    dump("meta.json", {"year": year, "sem": sem, "capacityMeta": CAPACITY_META.get((year, sem), {})})
+    dump("meta.json", {"term": f"{year}-{sem}", "year": year, "sem": sem, "capacityMeta": CAPACITY_META.get((year, sem), {})})
 
 
 def export_reports(year, sem):
@@ -86,7 +87,7 @@ def export_timetable():
     print("timetable", len(list(dst.glob("*.json"))), "files")
 
 
-def export_standards(cohorts=(112, 113, 114, 115)):
+def export_standards(cohorts=tuple(range(CURRENT_TERM[0] - 3, CURRENT_TERM[0] + 1))):
     """各屆四技課程標準（學生端畢業規劃用），每屆一個檔案，用到時才載入。"""
     from backend.api.main import grad_standards
     for y in cohorts:
@@ -123,9 +124,9 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-sim", action="store_true")
     a = ap.parse_args()
-    export_courses(115, 1)
-    export_reports(115, 1)
+    export_courses(*CURRENT_TERM)
+    export_reports(*CURRENT_TERM)
     export_timetable()
     export_standards()
     if not a.no_sim:
-        export_scenarios(115, 1)
+        export_scenarios(*CURRENT_TERM)

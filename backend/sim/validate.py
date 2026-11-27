@@ -11,6 +11,7 @@ from collections import Counter
 import numpy as np
 import pandas as pd
 
+from backend.config import CURRENT_TERM
 from backend.ingest.load import ROOT, load_term
 from .calibrate import _demand, alpha_by_code, calibrate, save_alpha, transfer
 from .engine import SimConfig, run_once
@@ -21,7 +22,8 @@ def spearman(a, b):
     return float(pd.Series(a).rank().corr(pd.Series(b).rank()))
 
 
-def validate(train=(114, 1), test=(115, 1), seeds=3):
+def validate(train=None, test=CURRENT_TERM, seeds=3):
+    train = train or (test[0] - 1, test[1])   # 預設：去年同學期
     a_train = calibrate(*train, verbose=True)
     save_alpha(*train, a_train)
     code_alpha = alpha_by_code(*train, a_train)

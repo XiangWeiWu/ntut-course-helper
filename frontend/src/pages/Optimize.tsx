@@ -1,3 +1,4 @@
+import { useTerm } from "../term";
 import { useEffect, useMemo, useState } from "react";
 import { get, type Course } from "../api";
 import ClassGrid from "../components/ClassGrid";
@@ -29,6 +30,7 @@ const Dot = ({ ok, label }: { ok: boolean; label: string }) => (
 );
 
 export default function Optimize() {
+  const term = useTerm();
   const [summary, setSummary] = useState<SumRow[]>([]);
   const [dept, setDept] = useState("資工");
   const [sc, setSc] = useState<"A" | "B">("A");
@@ -78,7 +80,7 @@ export default function Optimize() {
         <h2>系所排課最佳化：讓重修不衝堂、每屆都能準時畢業</h2>
         <p className="note">
           <b>全校聯合最佳化</b>：所有系所在同一個模型中一起排，跨系的老師、教室不會互撞；課只會搬到該老師原本有課的星期。
-          以 115-1 實際課表為起點，建議「搬動哪些課到哪個時段」，讓<b>高年級的課盡量不和低年級必修衝堂</b>（被當的學生才能重修），
+          以 {term.label} 實際課表為起點，建議「搬動哪些課到哪個時段」，讓<b>高年級的課盡量不和低年級必修衝堂</b>（被當的學生才能重修），
           同時保證<b>不新增教師撞期、教室撞期、同班衝堂</b>（開給同一班的課，必修與選修都不互撞）（現況已存在的重疊一律保留：資料無法區分排錯與刻意安排，例如設計工作室多位老師同時段分組、平行班同時開）。低年級必修依「重修風險」加權：課程與教師的歷年退選率（經收縮估計；退選≠被當，僅為代理指標），
           若全校另有其他時段開同名課（可改選他班），權重按時段數降低。
         </p>
@@ -173,7 +175,7 @@ export default function Optimize() {
       </section>}
 
       {r && <section className="card">
-        <h2>各屆課程標準檢查（115-1，第 g 年級＝{115}−g+1 學年入學）</h2>
+        <h2>各屆課程標準檢查（{term.label}，第 g 年級＝{term.year}−g+1 學年入學）</h2>
         <div className="scroll"><table><thead><tr><th>年級</th><th>入學年</th><th>適用標準</th><th className="num">本學期必修</th><th>本班未開（其他班有開？）</th><th>同班必修衝堂（最佳化後）</th></tr></thead>
           <tbody>{r.cohorts.map((c, i) => <tr key={i}>
             <td>{c.grade}</td><td>{c.cohort}</td><td>{c.standard ?? <span className="muted">{c.note}</span>}</td>
@@ -193,7 +195,7 @@ export default function Optimize() {
             {r.rooms_enabled && <td>{m.to_room ? <b>{m.to_room}</b> : <span className="muted">不變</span>}</td>}</tr>)}</tbody></table></div>
           : <p className="muted">現況已是此方案下的最佳排法。</p>}
         <p className="muted">建議時段已避開該教師在全校其他課、該教室的既有時段，且不新增任何教室撞期。
-          {r.rooms_enabled ? ` 本系可換教室的場次 ${r.room_flexible_units ?? 0} 個；教室容量以歷年最多容納人數估計（110-1～115-1）。` : ""}實際採用前仍需與授課教師、系辦確認。</p>
+          {r.rooms_enabled ? ` 本系可換教室的場次 ${r.room_flexible_units ?? 0} 個；教室容量以歷年最多容納人數估計（110-1～${term.label}）。` : ""}實際採用前仍需與授課教師、系辦確認。</p>
       </section>}
 
       {r && <section className="card">

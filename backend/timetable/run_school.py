@@ -12,6 +12,7 @@ import argparse
 import json
 import time
 
+from backend.config import CURRENT_TERM
 from backend.ingest.load import ROOT, load_term
 from backend.sim.engine import clean
 import copy
@@ -128,7 +129,7 @@ def main():
     ap.add_argument("--time-limit", type=float, default=600)
     ap.add_argument("--scenarios", nargs="*", default=["A", "B", "AR", "BR"])
     a = ap.parse_args()
-    courses = list(load_term(115, 1))
+    courses = list(load_term(*CURRENT_TERM))
     groups = school_groups(courses)
     all_reps = {}
     for sc in a.scenarios:

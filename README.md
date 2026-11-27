@@ -179,6 +179,19 @@ scripts/fetch_data.sh 115 1 114 2 114 1 113 2 113 1 112 2 112 1 111 2 111 1 110 
 - 加簽同意率越高，外系生的損失越小。
 - 各情境效用差距都很小（零點幾個百分點），請看方向而非幅度。
 
+## 換學期（API 更新下學期資料後）
+「目前學期」只由環境變數 `NTUT_TERM`（格式 `學年-學期`，預設 `115-1`，設定於 `backend/config.py`）決定；前端的學期文字取自匯出的 `meta.json`（或 `/api/meta`），不必改程式。
+
+```bash
+export NTUT_TERM=115-2                                         # 1. 指定新學期（Windows：set NTUT_TERM=115-2）
+scripts/fetch_data.sh 115 2                                    # 2. 取得新學期資料（成對的 學年 學期，可一併補歷史學期）
+.venv/bin/python -m scripts.build_snapshot                     # 3. 重建 data/snapshot/（預設用 NTUT_TERM，亦可帶 115 2）
+.venv/bin/python -m backend.timetable.run_school --time-limit 300   # 4. 重跑全校排課最佳化
+.venv/bin/python -m scripts.export_static --no-sim             # 5. 匯出靜態站資料（含 meta.json 的 term）
+scripts/deploy_pages.sh                                        # 6. 建置並部署 GitHub Pages
+```
+若要重做選課模擬，需先 `python -m backend.sim.calibrate` 並重跑 `backend.sim.run`（輸出檔名 `reports/sim_115_2.json`）。
+
 ## 線上版（GitHub Pages）與本機版的差異
 | 功能 | 線上版 | 本機版（`start.bat` / uvicorn） |
 |---|---|---|

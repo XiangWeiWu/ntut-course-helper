@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 
+from backend.config import CURRENT_TERM
 from backend.ingest.load import load_term
 
 from .check import evaluate, school_groups, school_new_conflicts
@@ -92,7 +93,7 @@ def main():
     ap.add_argument("--scenarios", nargs="*", default=["A", "B", "AR", "BR"])
     ap.add_argument("--write", action="store_true")
     a = ap.parse_args()
-    courses = list(load_term(115, 1))
+    courses = list(load_term(*CURRENT_TERM))
     groups = school_groups(courses)
     bad = False
     for sc in a.scenarios:

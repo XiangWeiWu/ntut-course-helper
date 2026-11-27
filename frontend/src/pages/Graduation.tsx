@@ -1,3 +1,4 @@
+import { useTerm } from "../term";
 import { useEffect, useMemo, useState } from "react";
 import { get, post, slotKeys, timeText, type Course } from "../api";
 import { MAX_CREDITS, MAX_OVERLOAD, REQUIRED, STATUS_LABEL, estimateElectives, minCredits, plan, requiredItems, type Status, type Std } from "../grad";
@@ -10,8 +11,6 @@ import Timetable from "../components/Timetable";
 import LoadSummary from "../components/LoadSummary";
 import { loadExcess } from "../load";
 
-const CUR_YEAR = 115, CUR_SEM = 1;
-const COHORTS = [115, 114, 113, 112];
 type StdResp = { cohort: number; deptMap: Record<string, string>; standards: Record<string, Std & { rules?: string[] }> };
 type Cls = { name: string; dept: string; grade: number; required: string[] };
 type Sol = { courses: Course[]; credits: number; score: number; optimal: boolean };
@@ -22,6 +21,9 @@ const LS = "ntut-grad-plan";
 const loadSaved = (): Partial<Saved> => { try { return JSON.parse(localStorage.getItem(LS) || "{}"); } catch { return {}; } };
 
 export default function Graduation() {
+  const term = useTerm();
+  const CUR_YEAR = term.year, CUR_SEM = term.sem;
+  const COHORTS = [0, 1, 2, 3].map((i) => CUR_YEAR - i);
   const saved = useMemo(loadSaved, []);
   const [cohort, setCohort] = useState(saved.cohort ?? 113);
   const [data, setData] = useState<StdResp | null>(null);
@@ -250,7 +252,7 @@ export default function Graduation() {
 
       {p && cur && <section className="card">
         <h2>4. 本學期（{cur.term.label}）重修開課查詢與排課</h2>
-        {!cur.retakes.length ? <p className="muted">本學期沒有需要重修的課（下學期的重修會在 {CUR_YEAR}-2 學期排）。</p> : cur.retakes.map((r) => {
+        {!cur.retakes.length ? <p className="muted">本學期沒有需要重修的課（下學期的重修會在 {term.nextLabel} 學期排）。</p> : cur.retakes.map((r) => {
           const secs = sectionsOf(r.name);
           return <div key={r.key} style={{ marginBottom: 10 }}>
             <b>{r.name}</b> <span className="muted">{r.credits} 學分 · 本學期可選 {secs.length} 個班</span>

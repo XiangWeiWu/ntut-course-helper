@@ -16,6 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
+from backend.config import CURRENT_TERM
 from backend.ingest.load import ROOT, load_term
 from .agents import UtilityAgent
 from .mechanisms.base import Seat, ideal_set
@@ -95,7 +96,7 @@ def load_alpha(year, sem):
 if __name__ == "__main__":
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("--year", type=int, default=115)
-    ap.add_argument("--sem", type=int, default=1)
+    ap.add_argument("--year", type=int, default=CURRENT_TERM[0])
+    ap.add_argument("--sem", type=int, default=CURRENT_TERM[1])
     a = ap.parse_args()
     save_alpha(a.year, a.sem, calibrate(a.year, a.sem))

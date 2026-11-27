@@ -10,6 +10,7 @@ import json
 from collections import defaultdict
 from functools import lru_cache
 
+from backend.config import CURRENT_TERM
 from backend.domain.courses import REQUIRED_TYPES, Course
 from backend.ingest.load import RAW, SNAPSHOT, parse_home_class
 from .data import DAY5, DAYSEQ, Unit, slots
@@ -143,7 +144,7 @@ def standard(cohort: int) -> dict:
 @lru_cache(maxsize=1)
 def dept_fullnames() -> dict[str, str]:
     """本班簡稱（資工）→ 系所全名（資工系），取自 department.json。"""
-    p = RAW / "115" / "1" / "department.json"
+    p = RAW / str(CURRENT_TERM[0]) / str(CURRENT_TERM[1]) / "department.json"
     if p.exists():
         out = {}
         for d in json.loads(p.read_text(encoding="utf-8")):
@@ -155,7 +156,7 @@ def dept_fullnames() -> dict[str, str]:
     return _std_snapshot().get("dept_map", {})
 
 
-def write_snapshot(cohorts=(112, 113, 114, 115)):
+def write_snapshot(cohorts=tuple(range(CURRENT_TERM[0] - 3, CURRENT_TERM[0] + 1))):
     keep = lambda d: {"credits": d["credits"], "rules": d.get("rules") or [], "courses": [
         {k: c[k] for k in ("year", "sem", "type", "name", "credit")} for c in d["courses"]]}
     data = {"dept_map": dept_fullnames(),
@@ -164,7 +165,7 @@ def write_snapshot(cohorts=(112, 113, 114, 115)):
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
 
 
-def cohort_check(dept: str, units: list[Unit], times: dict, courses: list[Course], year=115, sem=1) -> list[dict]:
+def cohort_check(dept: str, units: list[Unit], times: dict, courses: list[Course], year=CURRENT_TERM[0], sem=CURRENT_TERM[1]) -> list[dict]:
     full = dept_fullnames().get(dept)
     out = []
     all_names = {c.name for c in courses}
