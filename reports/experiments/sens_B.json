@@ -1,0 +1,432 @@
+{
+ "scenario": "B",
+ "depts": [
+  "工管",
+  "資工",
+  "電機",
+  "機械",
+  "化工"
+ ],
+ "time_limit": 20.0,
+ "base": {
+  "W_LOAD": 0.3,
+  "W_MOVE": 0.15
+ },
+ "runs": [
+  {
+   "name": "基準",
+   "weights": {
+    "W_LOAD": 0.3,
+    "W_MOVE": 0.15
+   },
+   "sum": {
+    "model": 464.25,
+    "bound": 329.87,
+    "checker": 464.37,
+    "retake": 355.37,
+    "load": 186,
+    "moved_periods": 333,
+    "moved_units": 151
+   },
+   "rows": [
+    {
+     "dept": "化工",
+     "status": "FEASIBLE",
+     "model": 136.36,
+     "bound": 59.72,
+     "checker": 136.46,
+     "retake": 106.91,
+     "load": 34,
+     "moved_periods": 121,
+     "moved_units": 53,
+     "teacher_v": 0,
+     "room_v": 0
+    },
+    {
+     "dept": "工管",
+     "status": "FEASIBLE",
+     "model": 92.32,
+     "bound": 79.32,
+     "checker": 92.29,
+     "retake": 72.49,
+     "load": 41,
+     "moved_periods": 47,
+     "moved_units": 21,
+     "teacher_v": 0,
+     "room_v": 0
+    },
+    {
+     "dept": "機械",
+     "status": "FEASIBLE",
+     "model": 86.74,
+     "bound": 77.82,
+     "checker": 86.76,
+     "retake": 69.01,
+     "load": 38,
+     "moved_periods": 39,
+     "moved_units": 20,
+     "teacher_v": 0,
+     "room_v": 0
+    },
+    {
+     "dept": "資工",
+     "status": "FEASIBLE",
+     "model": 37.15,
+     "bound": 32.05,
+     "checker": 37.18,
+     "retake": 28.08,
+     "load": 10,
+     "moved_periods": 39,
+     "moved_units": 17,
+     "teacher_v": 0,
+     "room_v": 0
+    },
+    {
+     "dept": "電機",
+     "status": "FEASIBLE",
+     "model": 111.68,
+     "bound": 80.96,
+     "checker": 111.68,
+     "retake": 78.88,
+     "load": 63,
+     "moved_periods": 87,
+     "moved_units": 40,
+     "teacher_v": 0,
+     "room_v": 0
+    }
+   ]
+  },
+  {
+   "name": "W_LOAD×0.5",
+   "weights": {
+    "W_LOAD": 0.15,
+    "W_MOVE": 0.15
+   },
+   "sum": {
+    "model": 431.44,
+    "bound": 307.94,
+    "checker": 465.43,
+    "retake": 348.53,
+    "load": 226,
+    "moved_periods": 306,
+    "moved_units": 150
+   },
+   "rows": [
+    {
+     "dept": "化工",
+     "status": "FEASIBLE",
+     "model": 130.79,
+     "bound": 57.69,
+     "checker": 138.54,
+     "retake": 106.24,
+     "load": 51,
+     "moved_periods": 106,
+     "moved_units": 51,
+     "teacher_v": 0,
+     "room_v": 0
+    },
+    {
+     "dept": "工管",
+     "status": "FEASIBLE",
+     "model": 87.37,
+     "bound": 75.58,
+     "checker": 94.55,
+     "retake": 73.05,
+     "load": 48,
+     "moved_periods": 45,
+     "moved_units": 20,
+     "teacher_v": 0,
+     "room_v": 0
+    },
+    {
+     "dept": "機械",
+     "status": "FEASIBLE",
+     "model": 80.2,
+     "bound": 70.8,
+     "checker": 88.78,
+     "retake": 65.53,
+     "load": 57,
+     "moved_periods": 38,
+     "moved_units": 21,
+     "teacher_v": 0,
+     "room_v": 0
+    },
+    {
+     "dept": "資工",
+     "status": "FEASIBLE",
+     "model": 34.22,
+     "bound": 30.57,
+     "checker": 36.34,
+     "retake": 27.44,
+     "load": 14,
+     "moved_periods": 30,
+     "moved_units": 15,
+     "teacher_v": 0,
+     "room_v": 0
+    },
+    {
+     "dept": "電機",
+     "status": "FEASIBLE",
+     "model": 98.86,
+     "bound": 73.3,
+     "checker": 107.22,
+     "retake": 76.27,
+     "load": 56,
+     "moved_periods": 87,
+     "moved_units": 43,
+     "teacher_v": 0,
+     "room_v": 0
+    }
+   ]
+  },
+  {
+   "name": "W_LOAD×2",
+   "weights": {
+    "W_LOAD": 0.6,
+    "W_MOVE": 0.15
+   },
+   "sum": {
+    "model": 517.55,
+    "bound": 367.31,
+    "checker": 470.51,
+    "retake": 375.11,
+    "load": 157,
+    "moved_periods": 302,
+    "moved_units": 142
+   },
+   "rows": [
+    {
+     "dept": "化工",
+     "status": "FEASIBLE",
+     "model": 146.24,
+     "bound": 63.66,
+     "checker": 136.72,
+     "retake": 109.82,
+     "load": 32,
+     "moved_periods": 108,
+     "moved_units": 50,
+     "teacher_v": 0,
+     "room_v": 0
+    },
+    {
+     "dept": "工管",
+     "status": "FEASIBLE",
+     "model": 104.71,
+     "bound": 88.8,
+     "checker": 95.38,
+     "retake": 77.13,
+     "load": 31,
+     "moved_periods": 57,
+     "moved_units": 25,
+     "teacher_v": 0,
+     "room_v": 0
+    },
+    {
+     "dept": "機械",
+     "status": "FEASIBLE",
+     "model": 98.05,
+     "bound": 90.01,
+     "checker": 86.37,
+     "retake": 68.32,
+     "load": 39,
+     "moved_periods": 39,
+     "moved_units": 20,
+     "teacher_v": 0,
+     "room_v": 0
+    },
+    {
+     "dept": "資工",
+     "status": "FEASIBLE",
+     "model": 38.61,
+     "bound": 34.56,
+     "checker": 36.24,
+     "retake": 27.89,
+     "load": 8,
+     "moved_periods": 38,
+     "moved_units": 18,
+     "teacher_v": 0,
+     "room_v": 0
+    },
+    {
+     "dept": "電機",
+     "status": "FEASIBLE",
+     "model": 129.94,
+     "bound": 90.28,
+     "checker": 115.8,
+     "retake": 91.95,
+     "load": 47,
+     "moved_periods": 60,
+     "moved_units": 29,
+     "teacher_v": 0,
+     "room_v": 0
+    }
+   ]
+  },
+  {
+   "name": "W_MOVE×0.5",
+   "weights": {
+    "W_LOAD": 0.3,
+    "W_MOVE": 0.075
+   },
+   "sum": {
+    "model": 458.04,
+    "bound": 304.62,
+    "checker": 480.9,
+    "retake": 376.75,
+    "load": 175,
+    "moved_periods": 325,
+    "moved_units": 147
+   },
+   "rows": [
+    {
+     "dept": "化工",
+     "status": "FEASIBLE",
+     "model": 148.11,
+     "bound": 50.1,
+     "checker": 155.57,
+     "retake": 130.57,
+     "load": 28,
+     "moved_periods": 105,
+     "moved_units": 47,
+     "teacher_v": 0,
+     "room_v": 0
+    },
+    {
+     "dept": "工管",
+     "status": "FEASIBLE",
+     "model": 89.82,
+     "bound": 77.12,
+     "checker": 93.49,
+     "retake": 72.79,
+     "load": 41,
+     "moved_periods": 53,
+     "moved_units": 22,
+     "teacher_v": 0,
+     "room_v": 0
+    },
+    {
+     "dept": "機械",
+     "status": "FEASIBLE",
+     "model": 85.26,
+     "bound": 74.04,
+     "checker": 88.44,
+     "retake": 67.39,
+     "load": 46,
+     "moved_periods": 45,
+     "moved_units": 21,
+     "teacher_v": 0,
+     "room_v": 0
+    },
+    {
+     "dept": "資工",
+     "status": "FEASIBLE",
+     "model": 33.55,
+     "bound": 29.39,
+     "checker": 36.24,
+     "retake": 27.89,
+     "load": 8,
+     "moved_periods": 38,
+     "moved_units": 18,
+     "teacher_v": 0,
+     "room_v": 0
+    },
+    {
+     "dept": "電機",
+     "status": "FEASIBLE",
+     "model": 101.3,
+     "bound": 73.97,
+     "checker": 107.16,
+     "retake": 78.11,
+     "load": 52,
+     "moved_periods": 84,
+     "moved_units": 39,
+     "teacher_v": 0,
+     "room_v": 0
+    }
+   ]
+  },
+  {
+   "name": "W_MOVE×2",
+   "weights": {
+    "W_LOAD": 0.3,
+    "W_MOVE": 0.3
+   },
+   "sum": {
+    "model": 512.31,
+    "bound": 378.18,
+    "checker": 468.46,
+    "retake": 363.26,
+    "load": 194,
+    "moved_periods": 293,
+    "moved_units": 140
+   },
+   "rows": [
+    {
+     "dept": "化工",
+     "status": "FEASIBLE",
+     "model": 156.17,
+     "bound": 76.14,
+     "checker": 140.36,
+     "retake": 116.16,
+     "load": 24,
+     "moved_periods": 106,
+     "moved_units": 47,
+     "teacher_v": 0,
+     "room_v": 0
+    },
+    {
+     "dept": "工管",
+     "status": "FEASIBLE",
+     "model": 99.97,
+     "bound": 87.58,
+     "checker": 92.59,
+     "retake": 72.49,
+     "load": 41,
+     "moved_periods": 49,
+     "moved_units": 21,
+     "teacher_v": 0,
+     "room_v": 0
+    },
+    {
+     "dept": "機械",
+     "status": "FEASIBLE",
+     "model": 93.3,
+     "bound": 84.08,
+     "checker": 86.73,
+     "retake": 65.93,
+     "load": 46,
+     "moved_periods": 44,
+     "moved_units": 22,
+     "teacher_v": 0,
+     "room_v": 0
+    },
+    {
+     "dept": "資工",
+     "status": "FEASIBLE",
+     "model": 42.25,
+     "bound": 36.96,
+     "checker": 38.53,
+     "retake": 28.78,
+     "load": 19,
+     "moved_periods": 25,
+     "moved_units": 14,
+     "teacher_v": 0,
+     "room_v": 0
+    },
+    {
+     "dept": "電機",
+     "status": "FEASIBLE",
+     "model": 120.62,
+     "bound": 93.42,
+     "checker": 110.25,
+     "retake": 79.9,
+     "load": 64,
+     "moved_periods": 69,
+     "moved_units": 36,
+     "teacher_v": 0,
+     "room_v": 0
+    }
+   ]
+  }
+ ]
+}

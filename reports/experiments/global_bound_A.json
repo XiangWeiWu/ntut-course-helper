@@ -1,0 +1,8 @@
+{
+ "scenario": "A",
+ "time_limit": 300.0,
+ "status": "FEASIBLE",
+ "model": 1490.12,
+ "bound": 1341.15,
+ "seconds": 303.0
+}
