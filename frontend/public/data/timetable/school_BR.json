@@ -1,17 +1,17 @@
 {
  "scenario": "BR",
  "status": "FEASIBLE+LNS",
- "seconds": 615.2,
- "model_objective": 1424.42,
- "lns_gain": 78.55,
- "objective_after_lns": 1345.87,
- "checker_objective_sum": 1346.02,
+ "seconds": 1212.1,
+ "model_objective": 1320.18,
+ "lns_gain": 9.71,
+ "objective_after_lns": 1310.47,
+ "checker_objective_sum": 1310.58,
  "school_new_conflicts": {
   "teacher": 0,
   "room": 0,
-  "moved_courses": 495,
-  "checked_courses": 495,
+  "moved_courses": 488,
+  "checked_courses": 488,
   "examples": []
  },
- "hinted_units": 502
+ "hinted_units": 480
 }
