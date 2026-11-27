@@ -79,11 +79,14 @@ def export_timetable():
     dst.mkdir(parents=True, exist_ok=True)
     for f in src.glob("*.json"):
         shutil.copy(f, dst / f.name)
-    from backend.timetable.teacher_index import build_index
+    from backend.timetable.teacher_index import build_index, merge_moves
     for sc in ("A", "B", "AR", "BR"):
         if any(src.glob(f"*_{sc}.json")):
             (dst / f"teacher_{sc}.json").write_text(
                 json.dumps(build_index(src, sc), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+            (dst / f"moves_{sc}.json").write_text(json.dumps(  # 畢業規劃「若系上採用此方案」用：全校去重、只留時間欄位
+                [{"ids": m["ids"], "to": m["to"], "time_changed": m.get("time_changed", True)} for m in merge_moves(src, sc)],
+                ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print("timetable", len(list(dst.glob("*.json"))), "files")
 
 

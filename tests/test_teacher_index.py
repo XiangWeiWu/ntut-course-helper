@@ -1,6 +1,6 @@
 import json
 
-from backend.timetable.teacher_index import build_index, search
+from backend.timetable.teacher_index import build_index, merge_moves, search
 
 
 def mv(ids, name, teachers, **kw):
@@ -23,3 +23,14 @@ def test_dedupe_and_search(tmp_path):
     assert [m["name"] for m in search(idx, "王小明")] == ["資料結構"]   # 忽略空白
     assert search(idx, "") == [] and search(idx, "不存在") == []
     assert [m["name"] for m in search(build_index(tmp_path, "B"), "梁")] == ["X"]
+
+
+def test_merge_moves_includes_courses_without_teacher(tmp_path):
+    """畢業規劃的「若採用方案」用全校搬動清單：合開只算一次，沒有老師的課也要在內（老師索引會漏掉它們）。"""
+    shared = mv(["361887"], "決策分析", ["梁曉帆"])
+    (tmp_path / "工管_A.json").write_text(json.dumps({"dept": "工管", "scenario": "A",
+        "moves": [shared, mv(["7"], "專題", [])]}), encoding="utf-8")
+    (tmp_path / "資工_A.json").write_text(json.dumps({"dept": "資工", "scenario": "A", "moves": [shared]}), encoding="utf-8")
+    ms = merge_moves(tmp_path, "A")
+    assert sorted(m["name"] for m in ms) == ["專題", "決策分析"]
+    assert all("專題" != m["name"] for v in build_index(tmp_path, "A").values() for m in v)

@@ -3,8 +3,8 @@ import json
 from pathlib import Path
 
 
-def build_index(report_dir, scenario: str) -> dict:
-    """回傳 {老師: [move + depts]}。同一門課（ids 相同）跨系合開只算一次，depts 列出所有出現的系所。"""
+def merge_moves(report_dir, scenario: str) -> list:
+    """全校去重後的搬動清單（同一門課 ids 相同者跨系合開只算一次，depts 列出所有出現的系所）。"""
     merged: dict[str, dict] = {}
     for p in sorted(Path(report_dir).glob(f"*_{scenario}.json")):
         try:
@@ -24,8 +24,13 @@ def build_index(report_dir, scenario: str) -> dict:
                     have["classes"] = m["classes"]
             if dept not in merged[key]["depts"]:
                 merged[key]["depts"].append(dept)
+    return list(merged.values())
+
+
+def build_index(report_dir, scenario: str) -> dict:
+    """回傳 {老師: [move + depts]}。"""
     index: dict[str, list] = {}
-    for m in merged.values():
+    for m in merge_moves(report_dir, scenario):
         for t in m.get("teachers", []):
             index.setdefault(t, []).append(m)
     return index

@@ -10,6 +10,10 @@ import CrowdRisk, { useCrowd } from "../components/CrowdRisk";
 import Timetable from "../components/Timetable";
 import LoadSummary from "../components/LoadSummary";
 import { loadExcess } from "../load";
+import { retakeOptions } from "../retakeimpact";
+import type { MoveLike } from "../classgrid";
+
+const SCENARIOS = [["A", "少改動"], ["B", "大改動"], ["AR", "少改動＋換教室"], ["BR", "大改動＋換教室"]] as const;
 
 type StdResp = { cohort: number; deptMap: Record<string, string>; standards: Record<string, Std & { rules?: string[] }> };
 type Cls = { name: string; dept: string; grade: number; required: string[] };
@@ -49,6 +53,7 @@ export default function Graduation() {
   const crowd = useCrowd();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [ttMoves, setTtMoves] = useState<Record<string, MoveLike[]> | null>(null);   // 全校排課方案的建議搬動（有重修才載入）
 
   useEffect(() => {
     get<Cls[]>("/api/classes").then(setClasses).catch(() => {});
@@ -115,6 +120,18 @@ export default function Graduation() {
     return courses.filter((c) => open(c) && c.name === name);
   };
 
+  useEffect(() => {
+    if (ttMoves || !cur?.retakes.length) return;
+    Promise.all(SCENARIOS.map(([sc]) => get<MoveLike[]>(`/api/timetable/moves?scenario=${sc}`)))
+      .then((rs) => setTtMoves(Object.fromEntries(SCENARIOS.map(([sc], i) => [sc, rs[i]])))).catch(() => {});
+  }, [cur?.retakes.length, ttMoves]);
+  const impact = useMemo(() => {
+    if (!ttMoves || !cur?.retakes.length || !homeClass) return null;
+    const rs = cur.retakes.map((r) => ({ name: r.name, sections: sectionsOf(r.name) }));
+    const req = courses.filter((c) => reqIds.has(c.id));
+    return { now: retakeOptions(rs, req, []), by: SCENARIOS.map(([sc]) => retakeOptions(rs, req, ttMoves[sc])) };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ttMoves, cur, homeClass, courses, classes]);
   const toggle = (k: string) => { const s = new Set(failed); s.has(k) ? s.delete(k) : s.add(k); setFailed(s); };
   const toggleElective = (k: string) => { const s = new Set(electivesDone); s.has(k) ? s.delete(k) : s.add(k); setElectivesDone(s); };
   const toggleCheck = (id: string) => { const s = new Set(checks); s.has(id) ? s.delete(id) : s.add(id); setChecks(s); };
@@ -266,6 +283,18 @@ export default function Graduation() {
             })}</tbody></table></div>
           </div>;
         })}
+        {impact && <>
+          <h3>若系上採用「系所排課最佳化」的方案</h3>
+          <p className="muted">每門重修有幾個班不與 {homeClass} 的必修衝堂（可修班數／開課班數）。方案會同時搬動重修班與本班必修，
+            數字變多代表較容易排進重修；方案尚未實施，實際仍以本學期課表為準。</p>
+          <div className="scroll"><table>
+            <thead><tr><th>重修</th><th>現況</th>{SCENARIOS.map(([sc, l]) => <th key={sc}>方案 {sc}<br /><span className="muted">{l}</span></th>)}</tr></thead>
+            <tbody>{impact.now.map((r, i) => <tr key={r.name}><td>{r.name}</td><td>{r.free}／{r.total}</td>
+              {impact.by.map((b, j) => { const x = b[i], d = x.free - r.free;
+                return <td key={j}>{x.free}／{x.total}{d !== 0 && <span className={d > 0 ? "good" : "warn"}> {d > 0 ? `+${d}` : d}</span>}
+                  {x.moved > 0 && <span className="muted"> · 搬動 {x.moved} 班</span>}</td>; })}</tr>)}</tbody>
+          </table></div>
+        </>}
         <div className="row">
           <label className="muted"><input type="checkbox" checked={balance} onChange={(e) => setBalanceSet(e.target.checked)} /> 分散每日負擔</label>
           <label className="muted">連續上課 ≤ <input type="number" min={1} max={10} value={maxConsec} onChange={(e) => setMaxConsec(+e.target.value)} style={{ width: 48 }} /> 節</label>

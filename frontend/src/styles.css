@@ -68,3 +68,4 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .note { background: var(--surface-2); border-radius: 8px; padding: 10px 12px; font-size: 13px; color: var(--text-secondary); }
 .err { color: var(--critical); }
 .warn { color: var(--serious); }
+.good { color: var(--good); }

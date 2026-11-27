@@ -109,6 +109,10 @@ export async function staticRequest(method: "GET" | "POST", url: string, body?: 
       for (const m of ms) { const k = m.ids.join("/"); if (!seen.has(k)) { seen.add(k); moves.push(m); } }
     return { scenario: sc, name: p.get("name") ?? "", moves };
   }
+  if (method === "GET" && u.pathname === "/api/timetable/moves") {
+    const sc = ["A", "B", "AR", "BR"].includes(p.get("scenario") ?? "") ? p.get("scenario")! : "A";
+    return load(`timetable/moves_${sc}.json`);
+  }
   const tt = u.pathname.match(/^\/api\/timetable\/(.+)$/);
   if (method === "GET" && tt) {
     const name = decodeURIComponent(tt[1]);

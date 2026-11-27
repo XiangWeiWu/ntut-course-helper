@@ -301,6 +301,14 @@ def timetable_teacher(name: str = Query("", max_length=40), scenario: str = Quer
     return {"scenario": scenario, "name": name, "moves": search(_tt_teacher_cache["index"], name)}
 
 
+@app.get("/api/timetable/moves")
+def timetable_moves(scenario: str = Query("A", pattern="^(A|B|AR|BR)$")):
+    """全校去重後的建議搬動（只含時間欄位）：畢業規劃用來試算「若系上採用此方案」重修是否仍衝堂。"""
+    from backend.timetable.teacher_index import merge_moves
+    return [{"ids": m["ids"], "to": m["to"], "time_changed": m.get("time_changed", True)}
+            for m in merge_moves(ROOT / "reports" / "timetable", scenario)]
+
+
 @app.get("/api/timetable/{dept}")
 def timetable(dept: str, scenario: str = Query("A", pattern="^(A|B|AR|BR)$"), recompute: bool = False):
     """系所排課最佳化報告：優先讀預先算好的結果；recompute=true 時即時重算（約 1–20 秒）。"""
