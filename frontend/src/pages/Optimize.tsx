@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
-import { get } from "../api";
+import { useEffect, useMemo, useState } from "react";
+import { get, type Course } from "../api";
+import ClassGrid from "../components/ClassGrid";
+import { applyMoves } from "../classgrid";
 
 type Eval = { objective: number; retake_score: number; retake_pairs: number; same_grade_pairs: number; teacher_violations: number;
   room_violations: number; class_required_conflicts: number; moved_periods: number;
@@ -57,6 +59,17 @@ export default function Optimize() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tq, scen]);
 
+  const [deptCourses, setDeptCourses] = useState<Course[]>([]);
+  const [cls, setCls] = useState("");
+  useEffect(() => {
+    setDeptCourses([]);
+    get<Course[]>(`/api/courses?dept=${encodeURIComponent(dept)}&limit=5000`).then(setDeptCourses).catch(() => setDeptCourses([]));
+  }, [dept]);
+  const classList = useMemo(() => [...new Set(deptCourses.flatMap((c) => c.classes).filter((n) => n.startsWith(dept) && /^[一二三四五]/.test(n.slice(dept.length))))].sort(), [deptCourses, dept]);
+  const curCls = classList.includes(cls) ? cls : classList[0] ?? "";
+  const grids = useMemo(() => r && curCls ? applyMoves(deptCourses.filter((c) => c.classes.includes(curCls)), r.moves) : null, [r, deptCourses, curCls]);
+  const movedCount = grids ? grids.after.filter((c) => c.moved).length : 0;
+
   const b = r?.before, a = r?.after;
   const conf = r ? (showBefore ? r.conflicts_before : r.conflicts_after) : [];
   return (
@@ -66,7 +79,7 @@ export default function Optimize() {
         <p className="note">
           <b>全校聯合最佳化</b>：所有系所在同一個模型中一起排，跨系的老師、教室不會互撞；課只會搬到該老師原本有課的星期。
           以 115-1 實際課表為起點，建議「搬動哪些課到哪個時段」，讓<b>高年級的課盡量不和低年級必修衝堂</b>（被當的學生才能重修），
-          同時保證<b>不新增教師撞期、教室撞期、同班必修衝堂</b>（現況已存在的重疊一律保留：資料無法區分排錯與刻意安排，例如設計工作室多位老師同時段分組、平行班同時開）。低年級必修依「重修風險」加權：課程與教師的歷年退選率（經收縮估計；退選≠被當，僅為代理指標），
+          同時保證<b>不新增教師撞期、教室撞期、同班必修衝堂，也不讓本班選修撞本班必修</b>（現況已存在的重疊一律保留：資料無法區分排錯與刻意安排，例如設計工作室多位老師同時段分組、平行班同時開）。低年級必修依「重修風險」加權：課程與教師的歷年退選率（經收縮估計；退選≠被當，僅為代理指標），
           若全校另有其他時段開同名課（可改選他班），權重按時段數降低。
         </p>
         <div className="row">
@@ -91,7 +104,7 @@ export default function Optimize() {
           <div className="row">
             <Dot ok={a.teacher_violations === 0} label={`新增教師撞期 ${a.teacher_violations}`} />
             <Dot ok={a.room_violations === 0} label={`新增教室撞期 ${a.room_violations}`} />
-            <Dot ok={a.class_required_conflicts === 0} label={`新增同班必修衝堂 ${a.class_required_conflicts}`} />
+            <Dot ok={a.class_required_conflicts === 0} label={`新增同班衝堂（必修×必修、選修×必修） ${a.class_required_conflicts}`} />
             {r.school && <Dot ok={r.school.school_new_conflicts.teacher + r.school.school_new_conflicts.room === 0}
               label={`全校同時採用：跨系新增教師撞期 ${r.school.school_new_conflicts.teacher}、教室撞期 ${r.school.school_new_conflicts.room}`} />}
             {r.rooms_enabled && <Dot ok={!(a.room_rule_violations ?? []).length} label={`換教室 ${a.room_changes ?? 0} 門，違反規則 ${(a.room_rule_violations ?? []).length}`} />}
@@ -129,6 +142,21 @@ export default function Optimize() {
           : <p className="muted">在此方案下，查無「{tres.name}」被建議搬動的課。</p>)}
         <p className="muted">「建議教室」僅在勾選「允許換教室」時才會有變動。實際採用前仍需與系辦確認。</p>
       </section>
+
+      {r && <section className="card">
+        <h2>班級課表：搬動前 vs 搬動後</h2>
+        <div className="row">
+          <label className="muted">班級 <select value={curCls} onChange={(e) => setCls(e.target.value)}>
+            {classList.map((n) => <option key={n} value={n}>{n}</option>)}
+          </select></label>
+          <span className="muted">依上方方案（{scen}）套用建議搬動；粗體＋紅色左邊框為被搬動的課{r.rooms_enabled ? "，@ 後為建議教室" : ""}。{grids ? `此班共 ${movedCount} 門課被搬動。` : ""}</span>
+        </div>
+        {grids ? <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 16 }}>
+          <div><h3>搬動前（現況）</h3><ClassGrid courses={grids.before} /></div>
+          <div><h3>搬動後（{scen}）</h3><ClassGrid courses={grids.after} /></div>
+        </div> : <p className="muted">載入中…</p>}
+        <p className="muted">合開課會出現在每個合開班級的課表中。未排時間的課（如體育）不會顯示在格子內。</p>
+      </section>}
 
       {r && b && a && <section className="card">
         <h2>各班每日負擔（開給該班的所有課，時段合併計算）</h2>

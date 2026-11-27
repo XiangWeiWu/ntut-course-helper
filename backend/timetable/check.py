@@ -25,7 +25,7 @@ def time_text(t: dict) -> str:
 
 def evaluate(units: list[Unit], times: dict[str, dict], movable: set[str], pairs, courses: list[Course],
              rooms_new: dict[str, str] | None = None) -> dict:
-    """新增衝突＝不可同時上課（共用教師／同班必修）的兩門課，在「原本沒有重疊的節次」上重疊；
+    """新增衝突＝不可同時上課（共用教師／同班且至少一門必修）的兩門課，在「原本沒有重疊的節次」上重疊；
     教室：兩個場次「現在在同一間教室」且在「原本不是同教室同節次」的節次重疊。
     逐一比對每個被搬的場次與全校其他所有課（含本系其他場次），不使用模型的任何結構。
     rooms_new：換了教室的場次 → 新教室；另外依 rooms.py 的規則獨立檢查每次換教室是否合規。"""
@@ -52,7 +52,7 @@ def evaluate(units: list[Unit], times: dict[str, dict], movable: set[str], pairs
             seen.add(frozenset((key, f"u{uid}")))
             if (S[uid] & now) - (O[uid] & orig):          # 只有原本就重疊的節次 → 不算新增
                 new["teacher"] += bool(set(u.teachers) & ts)
-                new["class"] += bool(u.required and req and set(u.classes) & cl)
+                new["class"] += bool((u.required or req) and set(u.classes) & cl)   # 同班、至少一門必修
             if r1[uid] and r1[uid] == rn:
                 kept = (O[uid] & orig) if (r0[uid] == ro == rn) else set()
                 new["room"] += bool((S[uid] & now) - kept)

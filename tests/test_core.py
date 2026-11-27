@@ -425,3 +425,21 @@ def test_lns_cannot_return_to_slot_taken_by_other_dept():
     r = solve_units([("甲系", units)], mod, "A", 10, hints={units[0].uid: {"wed": ["5", "6"]}}, orig_courses=orig)
     new = r["new_time"][units[0].uid]
     assert new.get("mon") != ["1", "2"]
+
+
+def test_elective_cannot_newly_clash_with_own_class_required():
+    """唯一能避開重修衝堂的空檔已被本班（測試三）的必修佔用 → 本班選修不可搬去（新增的同班選修×必修衝堂是硬限制）。"""
+    full = {d: ["1", "2", "3", "4", "5", "6", "7", "8", "9"] for d in ["mon", "tue", "thu", "fri"]}
+    full["wed"] = ["1", "2", "3", "4", "7", "8", "9"]
+    cs = [
+        _c("1", "微積分", ["測試一"], "●", {"mon": ["1", "2"]}, "甲", "R1"),
+        _c("2", "高等選修", ["測試三"], "★", {"mon": ["1", "2"]}, "乙", "R2"),
+        _c("3", "三年級必修", ["測試三"], "●", {"wed": ["5", "6"]}, "丙", "R3"),
+        _c("4", "他系課", ["其他二"], "★", full, "乙", "R9"),
+        _c("5", "他系課二", ["其他四"], "★", full, "丙", "R8"),
+    ]
+    r = report("測試", cs, "A", 10)
+    assert r["after"]["class_required_conflicts"] == 0
+    assert r["after"]["same_grade_pairs"] == 0
+    assert not any(m["name"] == "高等選修" and m["to"] == "三56" for m in r["moves"])
+    assert abs(r["model_objective"] - r["checker_objective"]) < 0.05
