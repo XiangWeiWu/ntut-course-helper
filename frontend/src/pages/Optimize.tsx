@@ -5,7 +5,7 @@ type Eval = { objective: number; retake_score: number; retake_pairs: number; sam
   room_violations: number; class_required_conflicts: number; moved_periods: number;
   class_load_excess: number; room_changes?: number; room_rule_violations?: string[]; class_load: { class: string; grade: number; consec_excess: number; daily_excess: number; worst: number; max_day: number }[]; upper_affected: Record<string, string> };
 type Move = { ids: string[]; name: string; teachers: string[]; rooms: string[]; grade: number; required: boolean; from: string; to: string;
-  to_room?: string | null; time_changed?: boolean };
+  to_room?: string | null; time_changed?: boolean; classes?: string[] };
 type Conf = { upper: string; upper_grade: number; upper_required: boolean; upper_time: string; lower: string; lower_grade: number;
   lower_time: string; risk: number; alternatives: number; weight: number };
 type Cohort = { grade: number; cohort: number; standard: string | null; note?: string; required?: number; credits?: number;
@@ -126,7 +126,7 @@ export default function Optimize() {
       {r && <section className="card">
         <h2>建議搬動（{r.moves.length} 門）</h2>
         {r.moves.length ? <div className="scroll"><table><thead><tr><th>課程</th><th>年級</th><th>教師</th><th>教室</th><th>原時段</th><th>建議時段</th>{r.rooms_enabled && <th>建議教室</th>}</tr></thead>
-          <tbody>{r.moves.map((m) => <tr key={m.ids.join()}><td>{m.name} <span className="muted">{m.required ? "必修" : "選修"} {m.ids.join("/")}</span></td>
+          <tbody>{r.moves.map((m) => <tr key={m.ids.join()}><td>{m.name} <span className="muted">{m.required ? "必修" : "選修"} {m.ids.join("/")}</span>{(m.classes?.length ?? 0) > 1 && <span className="muted" title="合開：這些班一起上課，搬動時一起搬"> · 合開 {m.classes!.join("、")}</span>}</td>
             <td>{m.grade}</td><td>{m.teachers.join("、")}</td><td className="muted">{m.rooms.join("、")}</td><td>{m.from}</td><td>{m.time_changed === false ? <span className="muted">不變</span> : <b>{m.to}</b>}</td>
             {r.rooms_enabled && <td>{m.to_room ? <b>{m.to_room}</b> : <span className="muted">不變</span>}</td>}</tr>)}</tbody></table></div>
           : <p className="muted">現況已是此方案下的最佳排法。</p>}

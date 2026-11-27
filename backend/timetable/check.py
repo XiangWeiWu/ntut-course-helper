@@ -239,7 +239,7 @@ def build_report(dept: str, units: list[Unit], r: dict, courses: list[Course], s
         new_room = r["new_room"].get(uid)
         if slots(t) != slots(u.time) or new_room:
             moves.append({"ids": u.ids, "name": u.name, "teachers": u.teachers, "rooms": u.rooms,
-                          "grade": u.grade, "required": u.required,
+                          "classes": u.classes, "grade": u.grade, "required": u.required,
                           "from": time_text(u.time), "to": time_text(t),
                           "to_room": new_room, "time_changed": slots(t) != slots(u.time)})
     strip = lambda e: {k: v for k, v in e.items() if not k.startswith("_")}
