@@ -518,3 +518,23 @@ def test_required_edge_period_penalty(monkeypatch):
     assert mv and "1" not in mv[0]["to"][1:] and "9" not in mv[0]["to"][1:]
     assert r["after"]["required_edge_periods"] == 0 < r["before"]["required_edge_periods"]
     assert abs(r["model_objective"] - r["checker_objective"]) < 0.05
+
+
+def test_required_edge_hard_rule(monkeypatch):
+    """EDGE_HARD：唯一能避開重修衝堂的空檔在第 1 節 → 必修不可搬進去（不新增第 1／9 節的必修），檢查器的新增數為 0。"""
+    from backend.timetable import optimize
+    week = ["1", "2", "3", "4", "5", "6", "7", "8", "9"]
+    full = {d: list(week) for d in ["mon", "tue", "wed", "thu", "fri"]}
+    full["tue"] = ["3", "4", "5", "6", "7", "8", "9"]          # 只有二12 空著
+    cs = [
+        _c("1", "微積分", ["測試一"], "●", {"mon": ["3", "4"]}, "甲", "R1"),
+        _c("2", "三年級必修", ["測試三"], "●", {"mon": ["3", "4"]}, "乙", "R2"),
+        _c("3", "他系課", ["其他二"], "★", {k: [p for p in v if not (k == "mon" and p in "34")] for k, v in full.items()}, "乙", "R9"),
+    ]
+    moved = lambda r: [m for m in r["moves"] if m["name"] == "三年級必修"]
+    monkeypatch.setattr(optimize, "EDGE_HARD", False)
+    r = report("測試", cs, "A", 10)
+    assert moved(r) and moved(r)[0]["to"] == "二12" and r["after"]["required_edge_added"] == 1
+    monkeypatch.setattr(optimize, "EDGE_HARD", True)
+    r = report("測試", cs, "A", 10)
+    assert not moved(r) and r["after"]["required_edge_added"] == 0

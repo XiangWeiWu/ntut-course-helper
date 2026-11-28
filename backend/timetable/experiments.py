@@ -139,16 +139,22 @@ def edge_calib(depts: list[str], tl: float, sc: str = "B"):
     """必修排在第 1／9 節的扣分校準：看重修衝堂分數與「必修在第 1／9 節的節數」的取捨。"""
     courses = list(load_term(*CURRENT_TERM))
     groups = school_groups(courses)
-    W0 = optimize.W_EDGE
+    W0, H0 = optimize.W_EDGE, optimize.EDGE_HARD
     out = {"scenario": sc, "depts": depts, "time_limit": tl, "runs": []}
+    p = OUT / f"edge_calib_{sc}.json"
+    if p.exists():                                  # 接續先前的結果
+        out["runs"] = json.loads(p.read_text(encoding="utf-8"))["runs"]
+    done = {(x["W_EDGE"], x.get("hard", False)) for x in out["runs"]}
     try:
-        for w in (0.0, 0.1, 0.25, 0.5, 1.0, 2.0):
-            optimize.W_EDGE = w
+        for w, hard in [(w, False) for w in (0.0, 0.1, 0.25, 0.5, 1.0, 2.0)] + [(0.0, True), (0.5, True)]:
+            if (w, hard) in done:
+                continue
+            optimize.W_EDGE, optimize.EDGE_HARD = w, hard
             r = per_dept(sc, courses, groups, tl, True, set(depts))
-            out["runs"].append({"W_EDGE": w, "sum": r["sum"], "rows": r["rows"]})
-            print(w, r["sum"], flush=True)
+            out["runs"].append({"W_EDGE": w, "hard": hard, "sum": r["sum"], "rows": r["rows"]})
+            print(w, hard, r["sum"], flush=True)
     finally:
-        optimize.W_EDGE = W0
+        optimize.W_EDGE, optimize.EDGE_HARD = W0, H0
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / f"edge_calib_{sc}.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
 

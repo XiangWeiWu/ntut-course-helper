@@ -36,6 +36,7 @@ W_ROOM_CHANGE = 0.1      # 換教室的小額扣分：能不換就不換
 W_EE, CAP_EE = 1.0, 1    # 同班選修×選修新增重疊：每組扣分、每班最多新增組數（校準見 experiments ee）
 W_EDGE = 0.0             # 可搬的必修排在第 1 節（8:10）或第 9 節（17:10）的每節扣分（校準見 experiments edge）
 EDGE_PERIODS = ("1", "9")
+EDGE_HARD = False         # True：必修不得「新搬進」第 1／9 節（每個區塊的第 1／9 節數不超過原本）
 CLASS_BALANCE = Balance(max_consec=3, max_daily=6)
 SCALE = 100
 
@@ -181,6 +182,9 @@ def solve_units(groups: list[tuple[str, list[Unit]]], courses: list[Course], sce
                 s = block_slots(o)
                 if s & blocked or (ok_days is not None and o.day not in ok_days and not orig):
                     continue                     # 原時段若已被他系搬入的課佔用，也不能回去
+                if EDGE_HARD and u.required and not orig and \
+                        sum(o.periods.count(p) for p in EDGE_PERIODS) > sum(b.periods.count(p) for p in EDGE_PERIODS):
+                    continue                     # 必修不新搬進第 1／9 節
                 v = m.NewBoolVar(f"{u.uid}_{bi}_{o.day}{o.periods[0]}")
                 hs = hint_slots.get(u.uid)
                 m.AddHint(v, (1 if s <= hs else 0) if hs is not None else (1 if orig else 0))
