@@ -309,6 +309,26 @@ def timetable_moves(scenario: str = Query("A", pattern="^(A|B|AR|BR)$")):
             for m in merge_moves(ROOT / "reports" / "timetable", scenario)]
 
 
+@app.get("/api/agents/timetable")
+def agents_timetable():
+    """代理人模擬（階段一）：各排課方案下模擬學生的重修選上率、早八／晚間必修、逐人追蹤。"""
+    from backend.sim.agent_views import timetable_view
+    v = timetable_view()
+    if v is None:
+        raise HTTPException(404, "尚未執行 python -m backend.sim.timetable_eval")
+    return v
+
+
+@app.get("/api/agents/llm")
+def agents_llm():
+    """LLM 代理人試驗：Haiku／Sonnet／隨機效用模型對同一批學生的志願序。"""
+    from backend.sim.agent_views import llm_view
+    v = llm_view()
+    if v is None:
+        raise HTTPException(404, "尚未產生 reports/sim_llm 的試驗資料")
+    return v
+
+
 @app.get("/api/timetable/{dept}")
 def timetable(dept: str, scenario: str = Query("A", pattern="^(A|B|AR|BR)$"), recompute: bool = False):
     """系所排課最佳化報告：優先讀預先算好的結果；recompute=true 時即時重算（約 1–20 秒）。"""

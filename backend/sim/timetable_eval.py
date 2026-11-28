@@ -93,7 +93,8 @@ def sample_needs(students, catalog, rng, base_p: float) -> dict[int, list[str]]:
 
 
 def run_eval_once(courses, sc: str, seed: int, base_p=0.05, capacity="remaining", alpha=None,
-                  betas: Betas | None = None, ntut: NTUTConfig | None = None, catalog=None) -> dict:
+                  betas: Betas | None = None, ntut: NTUTConfig | None = None, catalog=None, trace: int = 0) -> dict:
+    """trace>0：另回傳前 trace 位（依 sid 均勻取樣）有重修需求的學生逐門結果，供網站逐人檢視。"""
     betas, ntut = betas or Betas(), ntut or NTUTConfig()
     cs = plan_courses(courses, sc)
     by_id = {c.id: c for c in cs}
@@ -136,11 +137,22 @@ def run_eval_once(courses, sc: str, seed: int, base_p=0.05, capacity="remaining"
         wishlists[s.sid] = sorted(wl, key=lambda x: -x[1])
         budgets[s.sid] = max(0.0, s.credit_target - sum(by_id[c].credit for c in s.required)) + extra
     out = run_ntut(students, wishlists, seats, base_masks, budgets, r_mech, ntut)
-    return summarize_eval(students, needs, out, seats, base_masks, by_id, secs)
+    return summarize_eval(students, needs, out, seats, base_masks, by_id, secs, trace=trace)
 
 
-def summarize_eval(students, needs, out, seats, base_masks, by_id, secs) -> dict:
+def _time(c) -> str:
+    from backend.timetable.check import time_text
+    return time_text(c.time)
+
+
+def summarize_eval(students, needs, out, seats, base_masks, by_id, secs, trace: int = 0) -> dict:
     n_need = n_feas = n_got = 0
+    by_dept = defaultdict(lambda: [0, 0, 0])
+    by_class = defaultdict(lambda: [0, 0, 0])
+    with_need = [s for s in students if needs[s.sid]]
+    step = max(1, len(with_need) // trace) if trace else 0
+    traced = {s.sid for s in with_need[::step][:trace]} if trace else set()
+    traces = []
     st_all, st_need = 0, 0
     by_grade = defaultdict(lambda: [0, 0, 0])             # 年級 → [需求, 課表可行, 取得]
     early_req = late_req = p9_req = early_all = late_all = days_all = 0
@@ -156,10 +168,19 @@ def summarize_eval(students, needs, out, seats, base_masks, by_id, secs) -> dict
             n_feas += feas
             n_got += got
             ok_all &= got
-            bg = by_grade[s.grade]
-            bg[0] += 1
-            bg[1] += feas
-            bg[2] += got
+            for bg in (by_grade[s.grade], by_dept[s.dept], by_class[s.home_class]):
+                bg[0] += 1
+                bg[1] += feas
+                bg[2] += got
+            if s.sid in traced:
+                h = next((x for x in held if seats[x].group == "重修:" + n), None)
+                free = [i for i in secs[n] if i not in s.required and not (by_id[i].mask & base_masks[s.sid])]
+                traces.append({"sid": s.sid, "class": s.home_class, "course": n, "sections": len(secs[n]),
+                               "free_sections": len(free),
+                               "result": "選上" if h else ("課表上沒有不衝堂的班" if not feas else "名額已滿"),
+                               "got": f"{by_id[h].name}（{_time(by_id[h])}）" if h else None,
+                               "free_full": [f"{_time(by_id[i])} {len(seats[i].enrolled)}/{seats[i].capacity}"
+                                             for i in free][:6] if not h else []})
         if needs[s.sid]:
             st_need += 1
             st_all += ok_all
@@ -183,6 +204,11 @@ def summarize_eval(students, needs, out, seats, base_masks, by_id, secs) -> dict
         "retake_students_all_ok": st_all / max(st_need, 1),       # 所有重修都選上的學生比例
         "retake_by_grade": {g: {"needs": a, "feasible": b / max(a, 1), "success": c / max(a, 1)}
                             for g, (a, b, c) in sorted(by_grade.items())},
+        "retake_by_dept": {d: {"needs": a, "feasible": b / max(a, 1), "success": c / max(a, 1)}
+                           for d, (a, b, c) in sorted(by_dept.items())},
+        "retake_by_class": {d: {"needs": a, "feasible": b / max(a, 1), "success": c / max(a, 1)}
+                            for d, (a, b, c) in sorted(by_class.items())},
+        "traces": traces,
         "elective_credits_mean": elect_cr / N,
         "required_early_periods_mean": early_req / N, "required_evening_periods_mean": late_req / N,
         "required_p9_periods_mean": p9_req / N,
@@ -198,17 +224,21 @@ def evaluate(seeds=(0, 1, 2), base_p=0.05, capacity="remaining", scenarios=SCENA
     for sd in seeds:
         for sc in scenarios:
             t0 = time.time()
-            r = run_eval_once(courses, sc, sd, base_p, capacity, alpha, catalog=catalog)
+            r = run_eval_once(courses, sc, sd, base_p, capacity, alpha, catalog=catalog, trace=40 if sd == seeds[0] else 0)
             r["seconds"] = round(time.time() - t0, 1)
             runs[sc].append(r)
             print(sc, sd, {k: (round(v, 4) if isinstance(v, float) else v) for k, v in r.items()
-                           if not isinstance(v, dict)}, flush=True)
+                           if not isinstance(v, (dict, list))}, flush=True)
     keys = [k for k, v in runs[scenarios[0]][0].items() if isinstance(v, (int, float)) and k != "seconds"]
     summ = {}
     for sc in scenarios:
         summ[sc] = {k: {"mean": float(np.mean([r[k] for r in runs[sc]])),
                         "min": float(np.min([r[k] for r in runs[sc]])),
                         "max": float(np.max([r[k] for r in runs[sc]]))} for k in keys}
+        for key in ("retake_by_grade", "retake_by_dept", "retake_by_class"):   # 各 seed 平均
+            names = sorted({d for r in runs[sc] for d in r[key]}, key=str)
+            summ[sc][key] = {d: {m: float(np.mean([r[key].get(d, {}).get(m, 0) for r in runs[sc]]))
+                                 for m in ("needs", "feasible", "success")} for d in names}
         if sc != scenarios[0]:                         # 與現況的成對差（同 seed＝同一批學生）
             summ[sc]["paired_diff_vs_now"] = {
                 k: {"mean": float(np.mean(d := [a[k] - b[k] for a, b in zip(runs[sc], runs[scenarios[0]])])),

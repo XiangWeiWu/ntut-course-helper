@@ -100,6 +100,10 @@ def export_standards(cohorts=tuple(range(CURRENT_TERM[0] - 3, CURRENT_TERM[0] + 
     crowd = ROOT / "reports" / "crowd.json"
     if crowd.exists():
         dump("crowd.json", json.loads(crowd.read_text(encoding="utf-8")))
+    from backend.sim.agent_views import llm_view, timetable_view    # 代理人模擬分頁
+    for f, v in (("agents_timetable.json", timetable_view()), ("agents_llm.json", llm_view())):
+        if v is not None:
+            dump(f, v)
 
 
 def scenario_key(mech, prio, pa, capf):
