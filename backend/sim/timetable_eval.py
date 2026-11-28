@@ -263,3 +263,22 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+def beta_sensitivity(seeds=(0, 1), sc="A") -> dict:
+    """偏好參數（無資料可估、屬假設）改變時，「方案 sc 比現況改善多少」是否穩定。
+    注意：α 以 noise=1 校準；只改 noise 而不重新校準 α 並不一致，該列僅供參考。"""
+    from dataclasses import replace as rp
+    courses = list(load_term(*CURRENT_TERM))
+    alpha, catalog = load_alpha(*CURRENT_TERM), retake_catalog(courses)
+    cases = {"基準": Betas(), "不在乎早晚課": rp(Betas(), early=0, evening=0), "非常討厭早晚課": rp(Betas(), early=3, evening=3),
+             "跨系成本 0": rp(Betas(), cross_dept=0), "跨系成本 3": rp(Betas(), cross_dept=3), "隨機性×2（未重新校準）": rp(Betas(), noise=2)}
+    out = {}
+    for k, b in cases.items():
+        a = [run_eval_once(courses, "現況", sd, betas=b, alpha=alpha, catalog=catalog)["retake_success_rate"] for sd in seeds]
+        c = [run_eval_once(courses, sc, sd, betas=b, alpha=alpha, catalog=catalog)["retake_success_rate"] for sd in seeds]
+        out[k] = {"now": float(np.mean(a)), sc: float(np.mean(c)), "diff": float(np.mean(c) - np.mean(a))}
+        print(k, out[k], flush=True)
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / f"beta_sensitivity_{sc}.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    return out
