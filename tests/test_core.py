@@ -445,20 +445,35 @@ def test_elective_cannot_newly_clash_with_own_class_required():
     assert abs(r["model_objective"] - r["checker_objective"]) < 0.05
 
 
-def test_elective_cannot_newly_clash_with_own_class_elective():
-    """同上，但佔用唯一空檔的是本班另一門選修 → 也不可搬去（同班兩門課重疊，學生只能擇一）。"""
+def _ee_case():
     full = {d: ["1", "2", "3", "4", "5", "6", "7", "8", "9"] for d in ["mon", "tue", "thu", "fri"]}
     full["wed"] = ["1", "2", "3", "4", "7", "8", "9"]
-    cs = [
+    return [
         _c("1", "微積分", ["測試一"], "●", {"mon": ["1", "2"]}, "甲", "R1"),
         _c("2", "高等選修", ["測試三"], "★", {"mon": ["1", "2"]}, "乙", "R2"),
         _c("3", "另一門選修", ["測試三"], "★", {"wed": ["5", "6"]}, "丙", "R3"),
         _c("4", "他系課", ["其他二"], "★", full, "乙", "R9"),
         _c("5", "他系課二", ["其他四"], "★", full, "丙", "R8"),
     ]
-    r = report("測試", cs, "A", 10)
-    assert r["after"]["class_required_conflicts"] == 0
-    assert not any(m["name"] == "高等選修" and m["to"] == "三56" for m in r["moves"])
+
+
+def test_elective_elective_overlap_is_penalized_and_capped(monkeypatch):
+    """唯一空檔被本班另一門選修佔用：同班選修×選修是軟限制（扣 W_EE／組、每班最多 CAP_EE 組）。
+    扣分小於重修衝堂的改善 → 會搬去，檢查器計為 1 組、兩邊目標值一致；CAP_EE=0 → 不可搬去；扣分很大 → 不值得搬。"""
+    from backend.timetable import optimize
+    moved = lambda r: any(m["name"] == "高等選修" and m["to"] == "三56" for m in r["moves"])
+    monkeypatch.setattr(optimize, "W_EE", 0.01)
+    r = report("測試", _ee_case(), "A", 10)
+    assert moved(r) and r["after"]["elective_overlaps_new"] == 1 and r["after"]["class_required_conflicts"] == 0
+    assert r["after"]["elective_cap_violations"] == 0
+    assert abs(r["model_objective"] - r["checker_objective"]) < 0.05
+    monkeypatch.setattr(optimize, "CAP_EE", 0)
+    r = report("測試", _ee_case(), "A", 10)
+    assert not moved(r) and r["after"]["elective_overlaps_new"] == 0
+    monkeypatch.setattr(optimize, "CAP_EE", 1)
+    monkeypatch.setattr(optimize, "W_EE", 50.0)
+    r = report("測試", _ee_case(), "A", 10)
+    assert not moved(r)
 
 
 def test_keep_option_guarantees_one_free_retake_section():

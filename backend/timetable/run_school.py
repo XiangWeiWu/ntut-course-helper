@@ -3,7 +3,8 @@
 接著做「依系所輪流改善」（大鄰域搜尋）：每次只重新最佳化一個系，其他系固定在目前的全校解；
 每一步只接受不變差的結果，因此全校可行性（0 新增衝突）一路維持、目標值單調下降。
 
-python -m backend.timetable.run_school [--time-limit 600] [--scenarios A B AR BR]
+python -m backend.timetable.run_school [--time-limit 600] [--scenarios A B AR BR] [--hints-dir DIR] [--no-keep-option]
+預設加上「重修至少一班可修」保證（keep_option，使用者 2026-11-28 決定）。
 輸出：reports/timetable/{系}_{情境}.json（由全校解拆出）、school_{情境}.json、summary.json
 """
 from __future__ import annotations
@@ -32,11 +33,11 @@ def parse_time_text(t: str) -> dict:
     return out
 
 
-def load_hints(groups, sc):
-    """各系分開求解的結果 → 全校模型的初始解（以課號對應到場次）。"""
+def load_hints(groups, sc, src=None):
+    """先前的結果（預設 reports/timetable/{系}_{情境}.json）→ 全校模型的初始解（以課號對應到場次）。"""
     hints, room_hints = {}, {}
     for d, units in groups:
-        p = OUT / f"{d}_{sc}.json"
+        p = (src or OUT) / f"{d}_{sc}.json"
         if not p.exists():
             continue
         by_ids = {tuple(sorted(u.ids)): u.uid for u in units}
@@ -68,7 +69,7 @@ def apply_state(courses, units, state_time, state_room, exclude: set[str]):
     return list(mod.values())
 
 
-def improve(sc, r, groups, courses, passes=2, tl=10.0, keep_option=False):
+def improve(sc, r, groups, courses, passes=2, tl=10.0, keep_option=True):
     """依系所輪流改善（大鄰域搜尋）。"""
     base, rooms = sc[0], sc.endswith("R")
     units = [u for _, us in groups for u in us]
@@ -101,13 +102,14 @@ def improve(sc, r, groups, courses, passes=2, tl=10.0, keep_option=False):
     return {**r, "new_time": st_t, "new_room": st_r, "status": r["status"] + "+LNS", "lns_gain": round(gain, 2)}
 
 
-def run(sc: str, time_limit: float, courses, groups) -> dict:
+def run(sc: str, time_limit: float, courses, groups, keep_option: bool = True, hints_dir=None) -> dict:
     base, rooms = sc[0], sc.endswith("R")
-    hints, room_hints = load_hints(groups, sc)
+    hints, room_hints = load_hints(groups, sc, hints_dir)
     t0 = time.time()
-    r = solve_units(groups, courses, base, time_limit, rooms=rooms, hints=hints, room_hints=room_hints)
-    model_obj = r["model_objective"]
-    r = improve(sc, r, groups, courses)
+    r = solve_units(groups, courses, base, time_limit, rooms=rooms, hints=hints, room_hints=room_hints,
+                    keep_option=keep_option)
+    model_obj, bound, n_keep = r["model_objective"], r["bound"], r["keep_option_constraints"]
+    r = improve(sc, r, groups, courses, keep_option=keep_option)
     units = [u for _, us in groups for u in us]
     conf = school_new_conflicts(courses, units, r["new_time"], r["new_room"])
     reports = {d: build_report(d, us, r, courses, sc) for d, us in groups}
@@ -116,7 +118,9 @@ def run(sc: str, time_limit: float, courses, groups) -> dict:
             "model_objective": model_obj, "lns_gain": r["lns_gain"],
             "objective_after_lns": round(model_obj - r["lns_gain"], 2) if model_obj is not None else None,
             "checker_objective_sum": checker_sum,
-            "school_new_conflicts": conf, "hinted_units": len(hints)}
+            "school_new_conflicts": conf, "hinted_units": len(hints), "bound": bound,
+            "keep_option": keep_option, "keep_option_constraints": n_keep,
+            "elective_overlaps_new": sum(x["after"]["elective_overlaps_new"] for x in reports.values())}
     for d, rep in reports.items():
         rep["school"] = head
         (OUT / f"{d}_{sc}.json").write_text(json.dumps(clean(rep), ensure_ascii=False), encoding="utf-8")
@@ -129,12 +133,16 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--time-limit", type=float, default=600)
     ap.add_argument("--scenarios", nargs="*", default=["A", "B", "AR", "BR"])
+    ap.add_argument("--hints-dir", default=None, help="初始解提示的報告目錄（預設 reports/timetable）")
+    ap.add_argument("--no-keep-option", action="store_true", help="不加「重修至少一班可修」保證")
     a = ap.parse_args()
+    from pathlib import Path
+    hd = Path(a.hints_dir) if a.hints_dir else None
     courses = list(load_term(*CURRENT_TERM))
     groups = school_groups(courses)
     all_reps = {}
     for sc in a.scenarios:
-        all_reps[sc] = run(sc, a.time_limit, courses, groups)
+        all_reps[sc] = run(sc, a.time_limit, courses, groups, not a.no_keep_option, hd)
     summary = []
     for d, _ in groups:
         row = {"dept": d}
@@ -147,6 +155,7 @@ def main():
                        "missing": sum(len(c.get("missing", [])) for c in r["cohorts"]),
                        "load_before": r["before"]["class_load_excess"], "load_after": r["after"]["class_load_excess"],
                        "room_changes": r["after"].get("room_changes", 0),
+                       "elective_overlaps_new": r["after"].get("elective_overlaps_new", 0),
                        "room_rule_violations": len(r["after"].get("room_rule_violations", []))}
         summary.append(row)
     (OUT / "summary.json").write_text(json.dumps(clean(summary), ensure_ascii=False, indent=1), encoding="utf-8")

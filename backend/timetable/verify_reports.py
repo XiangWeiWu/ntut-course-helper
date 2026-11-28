@@ -56,7 +56,7 @@ def verify(sc: str, courses, groups, write: bool = False) -> dict:
     out = {"scenario": sc, "reports": len(reps), "moved_units": len(seen), "unknown_moves": unknown,
            "cross_dept_mismatch": len(mismatch), "school_new_conflicts": conf}
     base = sc[0]
-    dept_viol = {}
+    dept_viol, ee = {}, {}
     for d, us in groups:
         if d not in reps:
             continue
@@ -65,7 +65,10 @@ def verify(sc: str, courses, groups, write: bool = False) -> dict:
         ev = evaluate(us, {k: v for k, v in new_time.items() if k in uids}, {u.uid for u in us if u.movable(base)},
                       [], mod, {k: v for k, v in new_room.items() if k in uids})
         dept_viol[d] = {k: ev[k] for k in ("teacher_violations", "room_violations", "class_required_conflicts")}
+        ee[d] = (ev["elective_overlaps_new"], ev["elective_cap_violations"])
     out["dept_new_conflicts"] = sum(sum(v.values()) for v in dept_viol.values())
+    out["elective_overlaps_new"] = sum(a for a, _ in ee.values())         # 同班選修×選修：允許少量（每班上限）
+    out["elective_cap_violations"] = sum(b for _, b in ee.values())
     if write:
         for d, (p, rep) in reps.items():
             if "school" in rep:
@@ -100,7 +103,7 @@ def main():
         r = verify(sc, courses, groups, a.write)
         print(r, flush=True)
         c = r["school_new_conflicts"]
-        bad |= bool(c["teacher"] or c["room"] or r["cross_dept_mismatch"] or r["unknown_moves"] or r["dept_new_conflicts"])
+        bad |= bool(c["teacher"] or c["room"] or r["cross_dept_mismatch"] or r["unknown_moves"] or r["dept_new_conflicts"] or r["elective_cap_violations"])
     raise SystemExit(1 if bad else 0)
 
 

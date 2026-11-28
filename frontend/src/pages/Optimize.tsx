@@ -6,7 +6,7 @@ import { applyMoves } from "../classgrid";
 
 type Eval = { objective: number; retake_score: number; retake_pairs: number; same_grade_pairs: number; teacher_violations: number;
   room_violations: number; class_required_conflicts: number; moved_periods: number;
-  class_load_excess: number; room_changes?: number; room_rule_violations?: string[]; class_load: { class: string; grade: number; consec_excess: number; daily_excess: number; worst: number; max_day: number }[]; upper_affected: Record<string, string> };
+  class_load_excess: number; room_changes?: number; elective_overlaps_new?: number; elective_cap_violations?: number; room_rule_violations?: string[]; class_load: { class: string; grade: number; consec_excess: number; daily_excess: number; worst: number; max_day: number }[]; upper_affected: Record<string, string> };
 type Move = { ids: string[]; name: string; teachers: string[]; rooms: string[]; grade: number; required: boolean; from: string; to: string;
   to_room?: string | null; time_changed?: boolean; classes?: string[]; depts?: string[]; people?: number };
 type Conf = { upper: string; upper_grade: number; upper_required: boolean; upper_time: string; lower: string; lower_grade: number;
@@ -107,7 +107,9 @@ export default function Optimize() {
           <div className="row">
             <Dot ok={a.teacher_violations === 0} label={`新增教師撞期 ${a.teacher_violations}`} />
             <Dot ok={a.room_violations === 0} label={`新增教室撞期 ${a.room_violations}`} />
-            <Dot ok={a.class_required_conflicts === 0} label={`新增同班衝堂（必修、選修皆計） ${a.class_required_conflicts}`} />
+            <Dot ok={a.class_required_conflicts === 0} label={`新增同班衝堂（至少一門必修） ${a.class_required_conflicts}`} />
+            {a.elective_overlaps_new != null && <Dot ok={!a.elective_cap_violations}
+              label={`同班選修×選修新增重疊 ${a.elective_overlaps_new} 組（允許少量，每班最多 1 組）`} />}
             {r.school && <Dot ok={r.school.school_new_conflicts.teacher + r.school.school_new_conflicts.room === 0}
               label={`全校同時採用：跨系新增教師撞期 ${r.school.school_new_conflicts.teacher}、教室撞期 ${r.school.school_new_conflicts.room}`} />}
             {r.rooms_enabled && <Dot ok={!(a.room_rule_violations ?? []).length} label={`換教室 ${a.room_changes ?? 0} 門，違反規則 ${(a.room_rule_violations ?? []).length}`} />}

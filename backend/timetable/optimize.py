@@ -1,12 +1,14 @@
 """系所排課最佳化（OR-Tools CP-SAT）。
 
-硬限制（不新增衝突）：搬動後不得「新增」教師撞期、教室撞期（單一教室的課）、同班的兩門課（必修或選修）互相衝堂。
+硬限制（不新增衝突）：搬動後不得「新增」教師撞期、教室撞期（單一教室的課）、同班的兩門課（至少一門必修）互相衝堂。
+  同班的兩門選修（學生二選一）新增重疊改為扣分 W_EE／組，且每班最多新增 CAP_EE 組（使用者決定：接受少部分選修互撞）。
   現況中已存在的重疊一律保留、不視為錯誤——資料無法區分「真的排錯」與刻意安排
   （例：設計工作室 8–11 位老師同時段分組授課、英文系同名平行班或分流課程同時開）。
 目標（最小化，與 check.evaluate 定義相同）：
    Σ 重修衝堂：高年級課 u 與低年級必修 l 衝堂 → w(u) × risk(l) / k(l)
        w(u)=2（u 為必修，重修生兩門都得修）或 1（選修）；k(l)＝全校同名課的不同時段數（可改選他班）
 +  Σ 同年級選修 × 同班必修衝堂 × 0.5（只剩現況就有的重疊；新增的已是硬限制）
++  W_EE × 新增的同班選修×選修重疊組數
 +  0.15 × 原本的上課節次中「不再使用」的節數（搬動量） + 0.05 × 可搬課排在第 1 節的節數
 +  0.3 × 各班每日負擔超出節數：把「開給該班的所有課」的時段聯集視為該班學生可能面對的最重負擔，
        連續超過 3 節、每天超過 6 節的部分扣分（定義見 backend/domain/load.py；依據見 README）
@@ -30,6 +32,7 @@ from .rooms import allowed_rooms
 W_SAME, W_MOVE, W_P1 = 0.5, 0.15, 0.05
 W_LOAD = 0.3
 W_ROOM_CHANGE = 0.1      # 換教室的小額扣分：能不換就不換
+W_EE, CAP_EE = 1.0, 1    # 同班選修×選修新增重疊：每組扣分、每班最多新增組數（校準見 experiments ee）
 CLASS_BALANCE = Balance(max_consec=3, max_daily=6)
 SCALE = 100
 
@@ -70,13 +73,14 @@ def build_pairs(units: list[Unit], courses_by_id: dict[str, Course], alt: dict[s
 
 def conflict_neighbors(u: Unit, other_teachers: list[str], other_rooms: list[str], other_classes: list[str],
                        other_required: bool, use_rooms: bool = True) -> bool:
-    """兩個場次是否「不可同時上課」：共用教師、共用（單一）教室，或開給同一班（必修、選修皆同）。
+    """兩個場次是否「不可同時上課」：共用教師、共用（單一）教室，或開給同一班且至少一門是必修。
+    同班兩門選修另以扣分＋每班上限處理（elective_pairs）。
     同班的兩門課重疊，該班學生只能擇一：原課表全校「選修×必修」只有 5 組、「選修×選修」只有 22 組，
     顯示各系實務上避免；對應 ITC2007 課程標準模型「同一課程群組（curriculum）不可重疊」的硬限制。
     （早期版本只禁止必修×必修，結果最佳化新增約 95 組選修×必修、90 組選修×選修重疊。）
     use_rooms=False：教室改由「教室指派」的限制處理（允許換教室時）。"""
     return bool(set(u.teachers) & set(other_teachers) or (use_rooms and set(u.room_keys) & set(other_rooms))
-                or set(u.classes) & set(other_classes))
+                or (bool(set(u.classes) & set(other_classes)) and (u.required or other_required)))
 
 
 def fixed_blockers(u: Unit, units: list[Unit], courses: list[Course], mov_ids: set[str], movable_uids: set[str],
@@ -213,6 +217,27 @@ def solve_units(groups: list[tuple[str, list[Unit]]], courses: list[Course], sce
             kept = slots(u.time) & slots(v.time)                     # 現況已重疊的節次：保留
             for sl in (possible(u.uid) & possible(v.uid)) - kept:
                 m.Add(sum(occ[(u.uid, sl)]) + sum(occ[(v.uid, sl)]) <= 1)
+
+    # 同班選修 × 選修：新增重疊（原本不重疊的節次）→ 扣分 W_EE／組，每班最多 CAP_EE 組
+    n_ee = 0
+    ee_by_class: dict[str, list] = defaultdict(list)
+    for u, v in elective_pairs(mov, units):
+        kept = slots(u.time) & slots(v.time)
+        common = (possible(u.uid) & possible(v.uid)) - kept
+        if not common:
+            continue
+        y = m.NewBoolVar(f"ee_{u.uid}_{v.uid}")
+        for sl in common:
+            a, ca = occ_expr(u.uid, sl)
+            b, cb = occ_expr(v.uid, sl)
+            m.Add(y >= sum(a) + ca + sum(b) + cb - 1)
+        obj.append((W_EE, y))
+        n_ee += 1
+        for k in set(u.classes) & set(v.classes):
+            ee_by_class[k].append(y)
+    for ys in ee_by_class.values():
+        if len(ys) > CAP_EE:
+            m.Add(sum(ys) <= CAP_EE)
 
     ry: dict[str, dict[str, object]] = {}
     if rooms:
@@ -361,8 +386,22 @@ def solve_units(groups: list[tuple[str, list[Unit]]], courses: list[Course], sce
         "units": units, "pairs": pairs, "risk": risk, "new_time": new_time, "alt": alt,
         "new_room": new_room, "room_candidates": R, "need": need,
         "bound": round(bound, 2) if bound is not None else None,   # CP-SAT 證明的下界：真正最佳值 ≥ 此值
-        "keep_option_constraints": n_keep,
+        "keep_option_constraints": n_keep, "elective_pair_vars": n_ee,
     }
+
+
+def elective_pairs(mov: list[Unit], units: list[Unit]):
+    """(可搬選修, 同班的另一門選修)，每組一次。"""
+    el = [u for u in units if not u.required and u.classes]
+    seen = set()
+    for u in mov:
+        if u.required or not u.classes:
+            continue
+        for v in el:
+            k = frozenset((u.uid, v.uid))
+            if v.uid != u.uid and k not in seen and set(u.classes) & set(v.classes):
+                seen.add(k)
+                yield u, v
 
 
 def option_combos(courses: list[Course]) -> list[tuple[str, list[str], str, list[str]]]:

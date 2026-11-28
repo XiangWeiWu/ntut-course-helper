@@ -15,6 +15,7 @@ python -m backend.timetable.experiments sens --depts 工管 資工 電機 機械
 python -m backend.timetable.experiments global-bound --scenario A --time-limit 300
 python -m backend.timetable.experiments equity
 python -m backend.timetable.experiments keep-option --scenario A --time-limit 300
+python -m backend.timetable.experiments ee --scenario B --time-limit 30
 """
 from __future__ import annotations
 
@@ -49,14 +50,15 @@ def per_dept(sc: str, courses, groups, tl: float, keep_days: bool, depts=None) -
         rows.append({"dept": d, "status": r["status"], "model": r["model_objective"], "bound": r["bound"],
                      "checker": ev["objective"], "retake": ev["retake_score"], "load": ev["class_load_excess"],
                      "moved_periods": ev["moved_periods"], "moved_units": moved,
-                     "teacher_v": ev["teacher_violations"], "room_v": ev["room_violations"]})
+                     "teacher_v": ev["teacher_violations"], "room_v": ev["room_violations"],
+                     "ee": ev["elective_overlaps_new"], "ee_cap_v": ev["elective_cap_violations"]})
         nt.update(r["new_time"])
         nr.update(r["new_room"])
     units = [u for _, us in groups for u in us]
     ok = [x for x in rows if "model" in x]
     s = lambda k: round(sum(x[k] for x in ok), 2)
     return {"keep_days": keep_days, "time_limit": tl, "rows": rows,
-            "sum": {k: s(k) for k in ("model", "bound", "checker", "retake", "load", "moved_periods", "moved_units")},
+            "sum": {k: s(k) for k in ("model", "bound", "checker", "retake", "load", "moved_periods", "moved_units", "ee", "ee_cap_v")},
             "optimal": sum(x["status"] == "OPTIMAL" for x in rows), "depts": len(rows),
             "school_new_conflicts": school_new_conflicts(courses, units, nt, nr) if not depts else None}
 
@@ -111,6 +113,25 @@ def sens(depts: list[str], tl: float, sc: str = "B"):
             setattr(optimize, k, v)
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / f"sens_{sc}.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def ee_calib(depts: list[str], tl: float, sc: str = "B"):
+    """同班選修×選修新增重疊的權重校準：W_EE × CAP_EE 的組合，看重修衝堂分數與新增選修互撞組數的取捨。"""
+    courses = list(load_term(*CURRENT_TERM))
+    groups = school_groups(courses)
+    W0 = (optimize.W_EE, optimize.CAP_EE)
+    runs = [(w, 0) for w in (1.0,)] + [(w, 1) for w in (0.1, 0.25, 0.5, 1.0, 2.0)] + [(0.5, 2), (0.5, 99)]
+    out = {"scenario": sc, "depts": depts, "time_limit": tl, "runs": []}
+    try:
+        for w, cap in runs:
+            optimize.W_EE, optimize.CAP_EE = w, cap
+            r = per_dept(sc, courses, groups, tl, True, set(depts))
+            out["runs"].append({"W_EE": w, "CAP_EE": cap, "sum": r["sum"], "rows": r["rows"]})
+            print(w, cap, r["sum"], flush=True)
+    finally:
+        optimize.W_EE, optimize.CAP_EE = W0
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / f"ee_calib_{sc}.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
 def equity(scenarios=("A", "B", "AR", "BR"), report_dir=None, write=True):
@@ -188,7 +209,7 @@ def keep_option_run(sc: str, tl: float):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["gap", "sens", "global-bound", "equity", "keep-option"])
+    ap.add_argument("cmd", choices=["gap", "sens", "global-bound", "equity", "keep-option", "ee"])
     ap.add_argument("--scenario", default="A")
     ap.add_argument("--time-limit", type=float, default=20)
     ap.add_argument("--depts", nargs="*", default=["工管", "資工", "電機", "機械", "化工"])
@@ -199,6 +220,8 @@ def main():
         equity()
     elif a.cmd == "keep-option":
         keep_option_run(a.scenario, a.time_limit)
+    elif a.cmd == "ee":
+        ee_calib(a.depts, a.time_limit, a.scenario)
     elif a.cmd == "sens":
         sens(a.depts, a.time_limit, a.scenario)
     else:
