@@ -15,6 +15,7 @@ class Seat:
     general: bool = False
     addsigned: int = 0             # 經加簽進入的人數
     released: int = 0              # 因退選釋出的名額次數
+    group: str | None = None       # 同一門課的不同班（如重修）：每人至多持有一班
 
 
 @dataclass

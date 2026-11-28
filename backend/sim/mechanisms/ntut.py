@@ -84,7 +84,8 @@ def run_ntut(students, wishlists, seats: dict[str, Seat], base_masks, budgets,
         s = seats[cid]
         if s.mask & base_masks[sid]:
             return None
-        drop = [h for h in held[sid] if seats[h].mask & s.mask]
+        drop = [h for h in held[sid] if seats[h].mask & s.mask
+                or (s.group is not None and seats[h].group == s.group)]   # 同一門課換班：退掉原本那班
         cr = credits[sid] - sum(seats[h].credit for h in drop) + s.credit
         rest = sorted((h for h in held[sid] if h not in drop), key=lambda h: util[sid][h])
         while cr > budgets[sid] + 1e-9 and rest:
