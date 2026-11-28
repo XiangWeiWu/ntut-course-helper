@@ -21,7 +21,106 @@
    ],
    "own_block_position_top5": 0.5107126365697794,
    "popularity_tilt_top5": 0.14470005265141403
+  },
+  {
+   "model": "RUM_noise_1",
+   "students": 38,
+   "empty": 0,
+   "invalid_ids": 0,
+   "n_chosen_mean": 8.0,
+   "listed_credits_over_budget_median": 2.3076923076923075,
+   "early_response_spearman": [
+    0.021,
+    0.9115
+   ],
+   "evening_response_spearman": [
+    -0.228,
+    0.171
+   ],
+   "english_averse_chosen_vs_base": [
+    0.1,
+    0.12767905860423362
+   ],
+   "own_block_position_top5": 0.5414532570603998,
+   "popularity_tilt_top5": 0.14035929580746329
+  },
+  {
+   "model": "RUM_noise_2",
+   "students": 38,
+   "empty": 0,
+   "invalid_ids": 0,
+   "n_chosen_mean": 8.0,
+   "listed_credits_over_budget_median": 2.3076923076923075,
+   "early_response_spearman": [
+    -0.054,
+    0.7475
+   ],
+   "evening_response_spearman": [
+    -0.359,
+    0.025
+   ],
+   "english_averse_chosen_vs_base": [
+    0.11000000000000001,
+    0.12767905860423362
+   ],
+   "own_block_position_top5": 0.566421150278293,
+   "popularity_tilt_top5": 0.15762773442743247
+  },
+  {
+   "model": "haiku",
+   "students": 38,
+   "empty": 3,
+   "invalid_ids": 3,
+   "n_chosen_mean": 6.2,
+   "listed_credits_over_budget_median": 1.875,
+   "early_response_spearman": [
+    -0.072,
+    0.66
+   ],
+   "evening_response_spearman": [
+    -0.505,
+    0.003
+   ],
+   "english_averse_chosen_vs_base": [
+    0.0,
+    0.13066113887865358
+   ],
+   "own_block_position_top5": 0.4895416284052648,
+   "popularity_tilt_top5": -0.08415196449999737
+  },
+  {
+   "model": "sonnet",
+   "students": 38,
+   "empty": 0,
+   "invalid_ids": 0,
+   "n_chosen_mean": 6.605263157894737,
+   "listed_credits_over_budget_median": 1.8571428571428572,
+   "early_response_spearman": [
+    0.058,
+    0.736
+   ],
+   "evening_response_spearman": [
+    -0.374,
+    0.0205
+   ],
+   "english_averse_chosen_vs_base": [
+    0.030000000000000006,
+    0.12767905860423362
+   ],
+   "own_block_position_top5": 0.5149971882692472,
+   "popularity_tilt_top5": -0.014843765399998701
   }
  ],
- "agreement_top5_jaccard": {}
+ "agreement_top5_jaccard": {
+  "RUM-RUM_noise_1": 0.48026315789473667,
+  "RUM-RUM_noise_2": 0.513471177944862,
+  "RUM-haiku": 0.3861737677527151,
+  "RUM-sonnet": 0.3425229741019215,
+  "RUM_noise_1-RUM_noise_2": 0.3904553049289891,
+  "RUM_noise_1-haiku": 0.3220551378446115,
+  "RUM_noise_1-sonnet": 0.2980889724310776,
+  "RUM_noise_2-haiku": 0.3279553049289891,
+  "RUM_noise_2-sonnet": 0.27730785296574767,
+  "haiku-sonnet": 0.4719820384294067
+ }
 }

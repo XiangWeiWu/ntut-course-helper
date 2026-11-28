@@ -1,0 +1,1455 @@
+{
+ "seeds": [
+  0,
+  1,
+  2,
+  3,
+  4
+ ],
+ "base_p": 0.05,
+ "capacity": "unlimited",
+ "retake_utility": 10.0,
+ "calibrated": true,
+ "summary": {
+  "現況": {
+   "students": {
+    "mean": 5414.0,
+    "min": 5414.0,
+    "max": 5414.0
+   },
+   "retake_students": {
+    "mean": 1646.6,
+    "min": 1610.0,
+    "max": 1678.0
+   },
+   "retake_needs": {
+    "mean": 2189.2,
+    "min": 2154.0,
+    "max": 2223.0
+   },
+   "retake_feasible_rate": {
+    "mean": 0.7817552238844023,
+    "min": 0.7698268003646308,
+    "max": 0.7915506035283194
+   },
+   "retake_success_rate": {
+    "mean": 0.7189157531683333,
+    "min": 0.7092069279854147,
+    "max": 0.7330547818012999
+   },
+   "retake_success_given_feasible": {
+    "mean": 0.9196018306480473,
+    "min": 0.9152843601895735,
+    "max": 0.9260997067448681
+   },
+   "retake_students_all_ok": {
+    "mean": 0.6559429223070196,
+    "min": 0.6408237431859479,
+    "max": 0.6720496894409937
+   },
+   "elective_credits_mean": {
+    "mean": 4.729589951976357,
+    "min": 4.698189878093831,
+    "max": 4.771148873291467
+   },
+   "required_early_periods_mean": {
+    "mean": 0.9606575544883637,
+    "min": 0.9606575544883635,
+    "max": 0.9606575544883635
+   },
+   "required_late_periods_mean": {
+    "mean": 1.207794606575545,
+    "min": 1.207794606575545,
+    "max": 1.207794606575545
+   },
+   "early_periods_mean": {
+    "mean": 1.311377909124492,
+    "min": 1.304950129294422,
+    "max": 1.3206501662356853
+   },
+   "late_periods_mean": {
+    "mean": 1.8250831178426303,
+    "min": 1.805873660879202,
+    "max": 1.8417066863686737
+   },
+   "days_on_campus_mean": {
+    "mean": 4.897487994089397,
+    "min": 4.892870336165497,
+    "max": 4.901182120428519
+   }
+  },
+  "A": {
+   "students": {
+    "mean": 5414.0,
+    "min": 5414.0,
+    "max": 5414.0
+   },
+   "retake_students": {
+    "mean": 1646.6,
+    "min": 1610.0,
+    "max": 1678.0
+   },
+   "retake_needs": {
+    "mean": 2189.2,
+    "min": 2154.0,
+    "max": 2223.0
+   },
+   "retake_feasible_rate": {
+    "mean": 0.8863422434200816,
+    "min": 0.8742023701002735,
+    "max": 0.8983355825461089
+   },
+   "retake_success_rate": {
+    "mean": 0.8156636443000359,
+    "min": 0.8044667274384686,
+    "max": 0.830547818012999
+   },
+   "retake_success_given_feasible": {
+    "mean": 0.9202596801964775,
+    "min": 0.9133700550826239,
+    "max": 0.9269430051813472
+   },
+   "retake_students_all_ok": {
+    "mean": 0.7648784988212229,
+    "min": 0.7456087219866747,
+    "max": 0.7819875776397516
+   },
+   "elective_credits_mean": {
+    "mean": 5.018803103066125,
+    "min": 5.005171776874769,
+    "max": 5.0489471739933505
+   },
+   "required_early_periods_mean": {
+    "mean": 1.6874769117103807,
+    "min": 1.6874769117103805,
+    "max": 1.6874769117103805
+   },
+   "required_late_periods_mean": {
+    "mean": 1.7966383450314,
+    "min": 1.7966383450314,
+    "max": 1.7966383450314
+   },
+   "early_periods_mean": {
+    "mean": 2.0569264868858514,
+    "min": 2.0487624676763945,
+    "max": 2.0624307351311413
+   },
+   "late_periods_mean": {
+    "mean": 2.5743997044698927,
+    "min": 2.5578130772072405,
+    "max": 2.594015515330624
+   },
+   "days_on_campus_mean": {
+    "mean": 4.915847801994827,
+    "min": 4.9139268562984855,
+    "max": 4.917805688954562
+   },
+   "paired_diff_vs_now": {
+    "students": {
+     "mean": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "retake_students": {
+     "mean": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "retake_needs": {
+     "mean": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "retake_feasible_rate": {
+     "mean": 0.10458701953567925,
+     "min": 0.10179640718562866,
+     "max": 0.10931174089068829
+    },
+    "retake_success_rate": {
+     "mean": 0.0967478911317026,
+     "min": 0.09525979945305385,
+     "max": 0.10027223230490012
+    },
+    "retake_success_given_feasible": {
+     "mean": 0.0006578495484303338,
+     "min": -0.00567213419901802,
+     "max": 0.006670230167981739
+    },
+    "retake_students_all_ok": {
+     "mean": 0.10893557651420349,
+     "min": 0.10478497880072679,
+     "max": 0.11382598331346838
+    },
+    "elective_credits_mean": {
+     "mean": 0.289213151089767,
+     "min": 0.26468415219800523,
+     "max": 0.3095677872183229
+    },
+    "required_early_periods_mean": {
+     "mean": 0.726819357222017,
+     "min": 0.726819357222017,
+     "max": 0.726819357222017
+    },
+    "required_late_periods_mean": {
+     "mean": 0.5888437384558551,
+     "min": 0.5888437384558551,
+     "max": 0.5888437384558551
+    },
+    "early_periods_mean": {
+     "mean": 0.7455485777613593,
+     "min": 0.7351311414850388,
+     "max": 0.7528629479128184
+    },
+    "late_periods_mean": {
+     "mean": 0.7493165866272627,
+     "min": 0.7343923162172146,
+     "max": 0.762837089028445
+    },
+    "days_on_campus_mean": {
+     "mean": 0.018359807905430438,
+     "min": 0.01385297377170236,
+     "max": 0.022903583302548824
+    }
+   }
+  },
+  "B": {
+   "students": {
+    "mean": 5414.0,
+    "min": 5414.0,
+    "max": 5414.0
+   },
+   "retake_students": {
+    "mean": 1646.6,
+    "min": 1610.0,
+    "max": 1678.0
+   },
+   "retake_needs": {
+    "mean": 2189.2,
+    "min": 2154.0,
+    "max": 2223.0
+   },
+   "retake_feasible_rate": {
+    "mean": 0.9142928368378133,
+    "min": 0.906563354603464,
+    "max": 0.918578497525866
+   },
+   "retake_success_rate": {
+    "mean": 0.845894221554001,
+    "min": 0.8381950774840474,
+    "max": 0.8498387839705205
+   },
+   "retake_success_given_feasible": {
+    "mean": 0.9251950695173912,
+    "min": 0.9189322787938705,
+    "max": 0.9304084720121029
+   },
+   "retake_students_all_ok": {
+    "mean": 0.8065437682764738,
+    "min": 0.7940642035130224,
+    "max": 0.8124223602484472
+   },
+   "elective_credits_mean": {
+    "mean": 5.022090875507942,
+    "min": 4.992427041004802,
+    "max": 5.062800147765054
+   },
+   "required_early_periods_mean": {
+    "mean": 1.8217584041374217,
+    "min": 1.8217584041374215,
+    "max": 1.8217584041374215
+   },
+   "required_late_periods_mean": {
+    "mean": 2.0725895825637237,
+    "min": 2.0725895825637237,
+    "max": 2.0725895825637237
+   },
+   "early_periods_mean": {
+    "mean": 2.202475064647211,
+    "min": 2.1976357591429627,
+    "max": 2.2111193202807535
+   },
+   "late_periods_mean": {
+    "mean": 2.835094200221648,
+    "min": 2.824344292574806,
+    "max": 2.852050240118212
+   },
+   "days_on_campus_mean": {
+    "mean": 4.9079793128925004,
+    "min": 4.9067233099372,
+    "max": 4.910232729959365
+   },
+   "paired_diff_vs_now": {
+    "students": {
+     "mean": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "retake_students": {
+     "mean": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "retake_needs": {
+     "mean": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "retake_feasible_rate": {
+     "mean": 0.13253761295341104,
+     "min": 0.12349117920148556,
+     "max": 0.13702359346642468
+    },
+    "retake_success_rate": {
+     "mean": 0.12697846838566756,
+     "min": 0.1160631383472609,
+     "max": 0.13818516812528792
+    },
+    "retake_success_given_feasible": {
+     "mean": 0.005593238869343953,
+     "min": 0.0018556458680187848,
+     "max": 0.015124111822529374
+    },
+    "retake_students_all_ok": {
+     "mean": 0.15060084596945433,
+     "min": 0.14037267080745341,
+     "max": 0.15987654320987654
+    },
+    "elective_credits_mean": {
+     "mean": 0.29250092353158463,
+     "min": 0.25193941632803885,
+     "max": 0.31510897672700366
+    },
+    "required_early_periods_mean": {
+     "mean": 0.861100849649058,
+     "min": 0.861100849649058,
+     "max": 0.861100849649058
+    },
+    "required_late_periods_mean": {
+     "mean": 0.8647949759881788,
+     "min": 0.8647949759881788,
+     "max": 0.8647949759881788
+    },
+    "early_periods_mean": {
+     "mean": 0.8910971555227188,
+     "min": 0.8856667898042112,
+     "max": 0.8937938677502772
+    },
+    "late_periods_mean": {
+     "mean": 1.0100110823790174,
+     "min": 1.0038788326560768,
+     "max": 1.018470631695604
+    },
+    "days_on_campus_mean": {
+     "mean": 0.010491318803103056,
+     "min": 0.0070188400443287335,
+     "max": 0.013852973771703248
+    }
+   }
+  },
+  "AR": {
+   "students": {
+    "mean": 5414.0,
+    "min": 5414.0,
+    "max": 5414.0
+   },
+   "retake_students": {
+    "mean": 1646.6,
+    "min": 1610.0,
+    "max": 1678.0
+   },
+   "retake_needs": {
+    "mean": 2189.2,
+    "min": 2154.0,
+    "max": 2223.0
+   },
+   "retake_feasible_rate": {
+    "mean": 0.8859586692924892,
+    "min": 0.8714676390154968,
+    "max": 0.9019343229869545
+   },
+   "retake_success_rate": {
+    "mean": 0.8134645367242586,
+    "min": 0.8012762078395624,
+    "max": 0.8263695450324977
+   },
+   "retake_success_given_feasible": {
+    "mean": 0.9181966819270156,
+    "min": 0.9102244389027432,
+    "max": 0.9246753246753247
+   },
+   "retake_students_all_ok": {
+    "mean": 0.7630433569650987,
+    "min": 0.744397334948516,
+    "max": 0.7770186335403727
+   },
+   "elective_credits_mean": {
+    "mean": 5.0284447728112305,
+    "min": 5.004248245289989,
+    "max": 5.080531954192834
+   },
+   "required_early_periods_mean": {
+    "mean": 1.7419652752124122,
+    "min": 1.7419652752124122,
+    "max": 1.7419652752124122
+   },
+   "required_late_periods_mean": {
+    "mean": 1.8633173254525304,
+    "min": 1.8633173254525304,
+    "max": 1.8633173254525304
+   },
+   "early_periods_mean": {
+    "mean": 2.123420760990026,
+    "min": 2.121906169190986,
+    "max": 2.124861470262283
+   },
+   "late_periods_mean": {
+    "mean": 2.591614333210196,
+    "min": 2.577946065755449,
+    "max": 2.615810860731437
+   },
+   "days_on_campus_mean": {
+    "mean": 4.913077207240488,
+    "min": 4.910417436276321,
+    "max": 4.917066863686738
+   },
+   "paired_diff_vs_now": {
+    "students": {
+     "mean": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "retake_students": {
+     "mean": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "retake_needs": {
+     "mean": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "retake_feasible_rate": {
+     "mean": 0.10420344540808717,
+     "min": 0.10133578995854442,
+     "max": 0.11291048133153392
+    },
+    "retake_success_rate": {
+     "mean": 0.09454878355592518,
+     "min": 0.0920692798541477,
+     "max": 0.09581646423751689
+    },
+    "retake_success_given_feasible": {
+     "mean": -0.0014051487210316126,
+     "min": -0.008817750378898759,
+     "max": 0.0034787425357933888
+    },
+    "retake_students_all_ok": {
+     "mean": 0.10710043465807931,
+     "min": 0.10357359176256808,
+     "max": 0.11111111111111116
+    },
+    "elective_credits_mean": {
+     "mean": 0.29885482083487264,
+     "min": 0.2694865164388629,
+     "max": 0.3093830809013669
+    },
+    "required_early_periods_mean": {
+     "mean": 0.7813077207240486,
+     "min": 0.7813077207240486,
+     "max": 0.7813077207240486
+    },
+    "required_late_periods_mean": {
+     "mean": 0.6555227188769854,
+     "min": 0.6555227188769854,
+     "max": 0.6555227188769854
+    },
+    "early_periods_mean": {
+     "mean": 0.8120428518655338,
+     "min": 0.8042113040265977,
+     "max": 0.8169560398965643
+    },
+    "late_periods_mean": {
+     "mean": 0.7665312153675657,
+     "min": 0.7572958995197634,
+     "max": 0.7741041743627632
+    },
+    "days_on_campus_mean": {
+     "mean": 0.015589213151089965,
+     "min": 0.009235315847801573,
+     "max": 0.01994828223125289
+    }
+   }
+  },
+  "BR": {
+   "students": {
+    "mean": 5414.0,
+    "min": 5414.0,
+    "max": 5414.0
+   },
+   "retake_students": {
+    "mean": 1646.6,
+    "min": 1610.0,
+    "max": 1678.0
+   },
+   "retake_needs": {
+    "mean": 2189.2,
+    "min": 2154.0,
+    "max": 2223.0
+   },
+   "retake_feasible_rate": {
+    "mean": 0.9206766493565768,
+    "min": 0.9088422971741112,
+    "max": 0.9289248762932973
+   },
+   "retake_success_rate": {
+    "mean": 0.8489498780534266,
+    "min": 0.8340929808568824,
+    "max": 0.857399910031489
+   },
+   "retake_success_given_feasible": {
+    "mean": 0.9220793682397105,
+    "min": 0.917753259779338,
+    "max": 0.9264345267287887
+   },
+   "retake_students_all_ok": {
+    "mean": 0.8081371613354398,
+    "min": 0.7867958812840703,
+    "max": 0.8201911589008363
+   },
+   "elective_credits_mean": {
+    "mean": 5.032914665681567,
+    "min": 5.005171776874769,
+    "max": 5.061507203546361
+   },
+   "required_early_periods_mean": {
+    "mean": 1.837827853712597,
+    "min": 1.837827853712597,
+    "max": 1.837827853712597
+   },
+   "required_late_periods_mean": {
+    "mean": 2.1878463243442927,
+    "min": 2.1878463243442927,
+    "max": 2.1878463243442927
+   },
+   "early_periods_mean": {
+    "mean": 2.211045437753971,
+    "min": 2.2057628370890283,
+    "max": 2.218507572958995
+   },
+   "late_periods_mean": {
+    "mean": 2.8780938308090134,
+    "min": 2.865533801256003,
+    "max": 2.903398596231991
+   },
+   "days_on_campus_mean": {
+    "mean": 4.912153675655707,
+    "min": 4.911710380495013,
+    "max": 4.9128186183967495
+   },
+   "paired_diff_vs_now": {
+    "students": {
+     "mean": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "retake_students": {
+     "mean": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "retake_needs": {
+     "mean": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "retake_feasible_rate": {
+     "mean": 0.1389214254721746,
+     "min": 0.13091922005571033,
+     "max": 0.1442831215970961
+    },
+    "retake_success_rate": {
+     "mean": 0.13003412488509317,
+     "min": 0.11420612813370479,
+     "max": 0.14156079854809434
+    },
+    "retake_success_given_feasible": {
+     "mean": 0.002477537591663204,
+     "min": -0.007629651385029135,
+     "max": 0.010106810284860712
+    },
+    "retake_students_all_ok": {
+     "mean": 0.15219423902842028,
+     "min": 0.13291925465838517,
+     "max": 0.16626936829558991
+    },
+    "elective_credits_mean": {
+     "mean": 0.30332471370520864,
+     "min": 0.2772441817510165,
+     "max": 0.34373845585519014
+    },
+    "required_early_periods_mean": {
+     "mean": 0.8771702992242334,
+     "min": 0.8771702992242334,
+     "max": 0.8771702992242334
+    },
+    "required_late_periods_mean": {
+     "mean": 0.9800517177687478,
+     "min": 0.9800517177687478,
+     "max": 0.9800517177687478
+    },
+    "early_periods_mean": {
+     "mean": 0.8996675286294791,
+     "min": 0.8923162172146286,
+     "max": 0.9115256741780569
+    },
+    "late_periods_mean": {
+     "mean": 1.0530107129663835,
+     "min": 1.0404506834133729,
+     "max": 1.0616919098633173
+    },
+    "days_on_campus_mean": {
+     "mean": 0.01466568156630963,
+     "min": 0.011451791651274412,
+     "max": 0.018840044329516026
+    }
+   }
+  }
+ },
+ "runs": {
+  "現況": [
+   {
+    "students": 5414,
+    "retake_students": 1678,
+    "retake_needs": 2204,
+    "retake_feasible_rate": 0.780852994555354,
+    "retake_success_rate": 0.7155172413793104,
+    "retake_success_given_feasible": 0.916327716443928,
+    "retake_students_all_ok": 0.6519666269368296,
+    "retake_by_grade": {
+     "2": {
+      "needs": 770,
+      "feasible": 0.6675324675324675,
+      "success": 0.5922077922077922
+     },
+     "3": {
+      "needs": 1123,
+      "feasible": 0.8263579697239537,
+      "success": 0.767586821015138
+     },
+     "4": {
+      "needs": 311,
+      "feasible": 0.8971061093247589,
+      "success": 0.8327974276527331
+     }
+    },
+    "elective_credits_mean": 4.771148873291467,
+    "required_early_periods_mean": 0.9606575544883635,
+    "required_late_periods_mean": 1.207794606575545,
+    "early_periods_mean": 1.309567787218323,
+    "late_periods_mean": 1.8415219800517177,
+    "days_on_campus_mean": 4.892870336165497,
+    "seconds": 3.4
+   },
+   {
+    "students": 5414,
+    "retake_students": 1620,
+    "retake_needs": 2171,
+    "retake_feasible_rate": 0.7775218793182865,
+    "retake_success_rate": 0.7116536158452326,
+    "retake_success_given_feasible": 0.9152843601895735,
+    "retake_students_all_ok": 0.65,
+    "retake_by_grade": {
+     "2": {
+      "needs": 713,
+      "feasible": 0.6479663394109397,
+      "success": 0.5750350631136045
+     },
+     "3": {
+      "needs": 1101,
+      "feasible": 0.8174386920980926,
+      "success": 0.7620345140781108
+     },
+     "4": {
+      "needs": 357,
+      "feasible": 0.9131652661064426,
+      "success": 0.8291316526610645
+     }
+    },
+    "elective_credits_mean": 4.7404876246767635,
+    "required_early_periods_mean": 0.9606575544883635,
+    "required_late_periods_mean": 1.207794606575545,
+    "early_periods_mean": 1.3069818987809383,
+    "late_periods_mean": 1.8128925009235315,
+    "days_on_campus_mean": 4.898965644625046,
+    "seconds": 3.3
+   },
+   {
+    "students": 5414,
+    "retake_students": 1610,
+    "retake_needs": 2154,
+    "retake_feasible_rate": 0.7915506035283194,
+    "retake_success_rate": 0.7330547818012999,
+    "retake_success_given_feasible": 0.9260997067448681,
+    "retake_students_all_ok": 0.6720496894409937,
+    "retake_by_grade": {
+     "2": {
+      "needs": 690,
+      "feasible": 0.6768115942028986,
+      "success": 0.6333333333333333
+     },
+     "3": {
+      "needs": 1097,
+      "feasible": 0.8231540565177757,
+      "success": 0.7675478577939836
+     },
+     "4": {
+      "needs": 367,
+      "feasible": 0.9128065395095368,
+      "success": 0.8174386920980926
+     }
+    },
+    "elective_credits_mean": 4.711673439231622,
+    "required_early_periods_mean": 0.9606575544883635,
+    "required_late_periods_mean": 1.207794606575545,
+    "early_periods_mean": 1.3206501662356853,
+    "late_periods_mean": 1.8417066863686737,
+    "days_on_campus_mean": 4.897118581455485,
+    "seconds": 3.2
+   },
+   {
+    "students": 5414,
+    "retake_students": 1674,
+    "retake_needs": 2223,
+    "retake_feasible_rate": 0.7890238416554206,
+    "retake_success_rate": 0.7251461988304093,
+    "retake_success_given_feasible": 0.9190421892816419,
+    "retake_students_all_ok": 0.6648745519713262,
+    "retake_by_grade": {
+     "2": {
+      "needs": 791,
+      "feasible": 0.718078381795196,
+      "success": 0.6485461441213654
+     },
+     "3": {
+      "needs": 1090,
+      "feasible": 0.8110091743119267,
+      "success": 0.7577981651376147
+     },
+     "4": {
+      "needs": 342,
+      "feasible": 0.8830409356725146,
+      "success": 0.7982456140350878
+     }
+    },
+    "elective_credits_mean": 4.726449944588105,
+    "required_early_periods_mean": 0.9606575544883635,
+    "required_late_periods_mean": 1.207794606575545,
+    "early_periods_mean": 1.304950129294422,
+    "late_periods_mean": 1.823420760990026,
+    "days_on_campus_mean": 4.897303287772441,
+    "seconds": 3.6
+   },
+   {
+    "students": 5414,
+    "retake_students": 1651,
+    "retake_needs": 2194,
+    "retake_feasible_rate": 0.7698268003646308,
+    "retake_success_rate": 0.7092069279854147,
+    "retake_success_given_feasible": 0.9212551805802249,
+    "retake_students_all_ok": 0.6408237431859479,
+    "retake_by_grade": {
+     "2": {
+      "needs": 718,
+      "feasible": 0.6406685236768802,
+      "success": 0.584958217270195
+     },
+     "3": {
+      "needs": 1138,
+      "feasible": 0.8110720562390158,
+      "success": 0.7548330404217927
+     },
+     "4": {
+      "needs": 338,
+      "feasible": 0.9053254437869822,
+      "success": 0.8195266272189349
+     }
+    },
+    "elective_credits_mean": 4.698189878093831,
+    "required_early_periods_mean": 0.9606575544883635,
+    "required_late_periods_mean": 1.207794606575545,
+    "early_periods_mean": 1.314739564093092,
+    "late_periods_mean": 1.805873660879202,
+    "days_on_campus_mean": 4.901182120428519,
+    "seconds": 3.3
+   }
+  ],
+  "A": [
+   {
+    "students": 5414,
+    "retake_students": 1678,
+    "retake_needs": 2204,
+    "retake_feasible_rate": 0.8838475499092558,
+    "retake_success_rate": 0.8157894736842105,
+    "retake_success_given_feasible": 0.9229979466119097,
+    "retake_students_all_ok": 0.765792610250298,
+    "retake_by_grade": {
+     "2": {
+      "needs": 770,
+      "feasible": 0.7831168831168831,
+      "success": 0.6922077922077922
+     },
+     "3": {
+      "needs": 1123,
+      "feasible": 0.9430097951914514,
+      "success": 0.8851291184327693
+     },
+     "4": {
+      "needs": 311,
+      "feasible": 0.9196141479099679,
+      "success": 0.8713826366559485
+     }
+    },
+    "elective_credits_mean": 5.0489471739933505,
+    "required_early_periods_mean": 1.6874769117103805,
+    "required_late_periods_mean": 1.7966383450314,
+    "early_periods_mean": 2.0624307351311413,
+    "late_periods_mean": 2.5797931289250093,
+    "days_on_campus_mean": 4.915773919468045,
+    "seconds": 3.7
+   },
+   {
+    "students": 5414,
+    "retake_students": 1620,
+    "retake_needs": 2171,
+    "retake_feasible_rate": 0.8793182865039152,
+    "retake_success_rate": 0.8070013818516812,
+    "retake_success_given_feasible": 0.9177579884756417,
+    "retake_students_all_ok": 0.7574074074074074,
+    "retake_by_grade": {
+     "2": {
+      "needs": 713,
+      "feasible": 0.7784011220196353,
+      "success": 0.6886395511921458
+     },
+     "3": {
+      "needs": 1101,
+      "feasible": 0.9282470481380564,
+      "success": 0.8646684831970936
+     },
+     "4": {
+      "needs": 357,
+      "feasible": 0.9299719887955182,
+      "success": 0.865546218487395
+     }
+    },
+    "elective_credits_mean": 5.005171776874769,
+    "required_early_periods_mean": 1.6874769117103805,
+    "required_late_periods_mean": 1.7966383450314,
+    "early_periods_mean": 2.055227188769856,
+    "late_periods_mean": 2.5757295899519765,
+    "days_on_campus_mean": 4.916697451052826,
+    "seconds": 3.8
+   },
+   {
+    "students": 5414,
+    "retake_students": 1610,
+    "retake_needs": 2154,
+    "retake_feasible_rate": 0.8960074280408542,
+    "retake_success_rate": 0.830547818012999,
+    "retake_success_given_feasible": 0.9269430051813472,
+    "retake_students_all_ok": 0.7819875776397516,
+    "retake_by_grade": {
+     "2": {
+      "needs": 690,
+      "feasible": 0.8231884057971014,
+      "success": 0.7434782608695653
+     },
+     "3": {
+      "needs": 1097,
+      "feasible": 0.9307201458523245,
+      "success": 0.8678213309024613
+     },
+     "4": {
+      "needs": 367,
+      "feasible": 0.9291553133514986,
+      "success": 0.8828337874659401
+     }
+    },
+    "elective_credits_mean": 5.008496490579978,
+    "required_early_periods_mean": 1.6874769117103805,
+    "required_late_periods_mean": 1.7966383450314,
+    "early_periods_mean": 2.055781307720724,
+    "late_periods_mean": 2.594015515330624,
+    "days_on_campus_mean": 4.9139268562984855,
+    "seconds": 3.7
+   },
+   {
+    "students": 5414,
+    "retake_students": 1674,
+    "retake_needs": 2223,
+    "retake_feasible_rate": 0.8983355825461089,
+    "retake_success_rate": 0.8205128205128205,
+    "retake_success_given_feasible": 0.9133700550826239,
+    "retake_students_all_ok": 0.7735961768219832,
+    "retake_by_grade": {
+     "2": {
+      "needs": 791,
+      "feasible": 0.8495575221238938,
+      "success": 0.7547408343868521
+     },
+     "3": {
+      "needs": 1090,
+      "feasible": 0.926605504587156,
+      "success": 0.8568807339449541
+     },
+     "4": {
+      "needs": 342,
+      "feasible": 0.9210526315789473,
+      "success": 0.8567251461988304
+     }
+    },
+    "elective_credits_mean": 5.023642408570373,
+    "required_early_periods_mean": 1.6874769117103805,
+    "required_late_periods_mean": 1.7966383450314,
+    "early_periods_mean": 2.0487624676763945,
+    "late_periods_mean": 2.5578130772072405,
+    "days_on_campus_mean": 4.917805688954562,
+    "seconds": 3.9
+   },
+   {
+    "students": 5414,
+    "retake_students": 1651,
+    "retake_needs": 2194,
+    "retake_feasible_rate": 0.8742023701002735,
+    "retake_success_rate": 0.8044667274384686,
+    "retake_success_given_feasible": 0.9202294056308655,
+    "retake_students_all_ok": 0.7456087219866747,
+    "retake_by_grade": {
+     "2": {
+      "needs": 718,
+      "feasible": 0.7785515320334262,
+      "success": 0.6963788300835655
+     },
+     "3": {
+      "needs": 1138,
+      "feasible": 0.9147627416520211,
+      "success": 0.8523725834797891
+     },
+     "4": {
+      "needs": 338,
+      "feasible": 0.9408284023668639,
+      "success": 0.8727810650887574
+     }
+    },
+    "elective_credits_mean": 5.007757665312154,
+    "required_early_periods_mean": 1.6874769117103805,
+    "required_late_periods_mean": 1.7966383450314,
+    "early_periods_mean": 2.0624307351311413,
+    "late_periods_mean": 2.564647210934614,
+    "days_on_campus_mean": 4.915035094200221,
+    "seconds": 4.2
+   }
+  ],
+  "B": [
+   {
+    "students": 5414,
+    "retake_students": 1678,
+    "retake_needs": 2204,
+    "retake_feasible_rate": 0.9178765880217786,
+    "retake_success_rate": 0.8434664246823956,
+    "retake_success_given_feasible": 0.9189322787938705,
+    "retake_students_all_ok": 0.8051251489868891,
+    "retake_by_grade": {
+     "2": {
+      "needs": 770,
+      "feasible": 0.861038961038961,
+      "success": 0.7662337662337663
+     },
+     "3": {
+      "needs": 1123,
+      "feasible": 0.956366874443455,
+      "success": 0.8869100623330365
+     },
+     "4": {
+      "needs": 311,
+      "feasible": 0.9196141479099679,
+      "success": 0.8778135048231511
+     }
+    },
+    "elective_credits_mean": 5.062800147765054,
+    "required_early_periods_mean": 1.8217584041374215,
+    "required_late_periods_mean": 2.0725895825637237,
+    "early_periods_mean": 2.20243812338382,
+    "late_periods_mean": 2.8454008127077945,
+    "days_on_campus_mean": 4.9067233099372,
+    "seconds": 4.2
+   },
+   {
+    "students": 5414,
+    "retake_students": 1620,
+    "retake_needs": 2171,
+    "retake_feasible_rate": 0.9134039613081529,
+    "retake_success_rate": 0.8498387839705205,
+    "retake_success_given_feasible": 0.9304084720121029,
+    "retake_students_all_ok": 0.8098765432098766,
+    "retake_by_grade": {
+     "2": {
+      "needs": 713,
+      "feasible": 0.8597475455820477,
+      "success": 0.7812061711079944
+     },
+     "3": {
+      "needs": 1101,
+      "feasible": 0.9409627611262489,
+      "success": 0.885558583106267
+     },
+     "4": {
+      "needs": 357,
+      "feasible": 0.9355742296918768,
+      "success": 0.876750700280112
+     }
+    },
+    "elective_credits_mean": 4.992427041004802,
+    "required_early_periods_mean": 1.8217584041374215,
+    "required_late_periods_mean": 2.0725895825637237,
+    "early_periods_mean": 2.2007757665312155,
+    "late_periods_mean": 2.824898411525674,
+    "days_on_campus_mean": 4.910232729959365,
+    "seconds": 4.0
+   },
+   {
+    "students": 5414,
+    "retake_students": 1610,
+    "retake_needs": 2154,
+    "retake_feasible_rate": 0.915041782729805,
+    "retake_success_rate": 0.8491179201485608,
+    "retake_success_given_feasible": 0.9279553526128869,
+    "retake_students_all_ok": 0.8124223602484472,
+    "retake_by_grade": {
+     "2": {
+      "needs": 690,
+      "feasible": 0.8565217391304348,
+      "success": 0.7753623188405797
+     },
+     "3": {
+      "needs": 1097,
+      "feasible": 0.9489516864175023,
+      "success": 0.8933454876937101
+     },
+     "4": {
+      "needs": 367,
+      "feasible": 0.9237057220708447,
+      "success": 0.8555858310626703
+     }
+    },
+    "elective_credits_mean": 5.026782415958626,
+    "required_early_periods_mean": 1.8217584041374215,
+    "required_late_periods_mean": 2.0725895825637237,
+    "early_periods_mean": 2.2111193202807535,
+    "late_periods_mean": 2.852050240118212,
+    "days_on_campus_mean": 4.9067233099372,
+    "seconds": 4.0
+   },
+   {
+    "students": 5414,
+    "retake_students": 1674,
+    "retake_needs": 2223,
+    "retake_feasible_rate": 0.918578497525866,
+    "retake_success_rate": 0.8488529014844804,
+    "retake_success_given_feasible": 0.9240940254652301,
+    "retake_students_all_ok": 0.8112305854241338,
+    "retake_by_grade": {
+     "2": {
+      "needs": 791,
+      "feasible": 0.8938053097345132,
+      "success": 0.8141592920353983
+     },
+     "3": {
+      "needs": 1090,
+      "feasible": 0.9403669724770642,
+      "success": 0.8779816513761468
+     },
+     "4": {
+      "needs": 342,
+      "feasible": 0.9064327485380117,
+      "success": 0.8362573099415205
+     }
+    },
+    "elective_credits_mean": 5.034540081270779,
+    "required_early_periods_mean": 1.8217584041374215,
+    "required_late_periods_mean": 2.0725895825637237,
+    "early_periods_mean": 2.1976357591429627,
+    "late_periods_mean": 2.828777244181751,
+    "days_on_campus_mean": 4.908016254155892,
+    "seconds": 4.0
+   },
+   {
+    "students": 5414,
+    "retake_students": 1651,
+    "retake_needs": 2194,
+    "retake_feasible_rate": 0.906563354603464,
+    "retake_success_rate": 0.8381950774840474,
+    "retake_success_given_feasible": 0.9245852187028658,
+    "retake_students_all_ok": 0.7940642035130224,
+    "retake_by_grade": {
+     "2": {
+      "needs": 718,
+      "feasible": 0.8370473537604457,
+      "success": 0.7534818941504178
+     },
+     "3": {
+      "needs": 1138,
+      "feasible": 0.9437609841827768,
+      "success": 0.8857644991212654
+     },
+     "4": {
+      "needs": 338,
+      "feasible": 0.9289940828402367,
+      "success": 0.8579881656804734
+     }
+    },
+    "elective_credits_mean": 4.99390469154045,
+    "required_early_periods_mean": 1.8217584041374215,
+    "required_late_periods_mean": 2.0725895825637237,
+    "early_periods_mean": 2.200406353897303,
+    "late_periods_mean": 2.824344292574806,
+    "days_on_campus_mean": 4.908200960472848,
+    "seconds": 3.9
+   }
+  ],
+  "AR": [
+   {
+    "students": 5414,
+    "retake_students": 1678,
+    "retake_needs": 2204,
+    "retake_feasible_rate": 0.8838475499092558,
+    "retake_success_rate": 0.8112522686025408,
+    "retake_success_given_feasible": 0.917864476386037,
+    "retake_students_all_ok": 0.7610250297973778,
+    "retake_by_grade": {
+     "2": {
+      "needs": 770,
+      "feasible": 0.7701298701298701,
+      "success": 0.6753246753246753
+     },
+     "3": {
+      "needs": 1123,
+      "feasible": 0.9492430988423864,
+      "success": 0.8895814781834372
+     },
+     "4": {
+      "needs": 311,
+      "feasible": 0.9292604501607717,
+      "success": 0.864951768488746
+     }
+    },
+    "elective_credits_mean": 5.080531954192834,
+    "required_early_periods_mean": 1.7419652752124122,
+    "required_late_periods_mean": 1.8633173254525304,
+    "early_periods_mean": 2.1237532323605466,
+    "late_periods_mean": 2.6001108237901738,
+    "days_on_campus_mean": 4.911525674178057,
+    "seconds": 3.9
+   },
+   {
+    "students": 5414,
+    "retake_students": 1620,
+    "retake_needs": 2171,
+    "retake_feasible_rate": 0.878857669276831,
+    "retake_success_rate": 0.8074619990787656,
+    "retake_success_given_feasible": 0.9187631027253669,
+    "retake_students_all_ok": 0.7567901234567901,
+    "retake_by_grade": {
+     "2": {
+      "needs": 713,
+      "feasible": 0.7601683029453016,
+      "success": 0.6802244039270687
+     },
+     "3": {
+      "needs": 1101,
+      "feasible": 0.9346049046321526,
+      "success": 0.8701180744777475
+     },
+     "4": {
+      "needs": 357,
+      "feasible": 0.9439775910364145,
+      "success": 0.8683473389355743
+     }
+    },
+    "elective_credits_mean": 5.0099741411156264,
+    "required_early_periods_mean": 1.7419652752124122,
+    "required_late_periods_mean": 1.8633173254525304,
+    "early_periods_mean": 2.1231991134096786,
+    "late_periods_mean": 2.58348725526413,
+    "days_on_campus_mean": 4.9139268562984855,
+    "seconds": 3.8
+   },
+   {
+    "students": 5414,
+    "retake_students": 1610,
+    "retake_needs": 2154,
+    "retake_feasible_rate": 0.893686165273909,
+    "retake_success_rate": 0.8263695450324977,
+    "retake_success_given_feasible": 0.9246753246753247,
+    "retake_students_all_ok": 0.7770186335403727,
+    "retake_by_grade": {
+     "2": {
+      "needs": 690,
+      "feasible": 0.7985507246376812,
+      "success": 0.7231884057971014
+     },
+     "3": {
+      "needs": 1097,
+      "feasible": 0.935278030993619,
+      "success": 0.8705560619872379
+     },
+     "4": {
+      "needs": 367,
+      "feasible": 0.9482288828337875,
+      "success": 0.888283378746594
+     }
+    },
+    "elective_credits_mean": 5.017177687476912,
+    "required_early_periods_mean": 1.7419652752124122,
+    "required_late_periods_mean": 1.8633173254525304,
+    "early_periods_mean": 2.124861470262283,
+    "late_periods_mean": 2.615810860731437,
+    "days_on_campus_mean": 4.917066863686738,
+    "seconds": 3.7
+   },
+   {
+    "students": 5414,
+    "retake_students": 1674,
+    "retake_needs": 2223,
+    "retake_feasible_rate": 0.9019343229869545,
+    "retake_success_rate": 0.8209626630679262,
+    "retake_success_given_feasible": 0.9102244389027432,
+    "retake_students_all_ok": 0.7759856630824373,
+    "retake_by_grade": {
+     "2": {
+      "needs": 791,
+      "feasible": 0.8369152970922883,
+      "success": 0.7319848293299621
+     },
+     "3": {
+      "needs": 1090,
+      "feasible": 0.9394495412844037,
+      "success": 0.8733944954128441
+     },
+     "4": {
+      "needs": 342,
+      "feasible": 0.9327485380116959,
+      "success": 0.8596491228070176
+     }
+    },
+    "elective_credits_mean": 5.03029183598079,
+    "required_early_periods_mean": 1.7419652752124122,
+    "required_late_periods_mean": 1.8633173254525304,
+    "early_periods_mean": 2.121906169190986,
+    "late_periods_mean": 2.5807166605097893,
+    "days_on_campus_mean": 4.9124492057628375,
+    "seconds": 4.0
+   },
+   {
+    "students": 5414,
+    "retake_students": 1651,
+    "retake_needs": 2194,
+    "retake_feasible_rate": 0.8714676390154968,
+    "retake_success_rate": 0.8012762078395624,
+    "retake_success_given_feasible": 0.9194560669456067,
+    "retake_students_all_ok": 0.744397334948516,
+    "retake_by_grade": {
+     "2": {
+      "needs": 718,
+      "feasible": 0.7479108635097493,
+      "success": 0.6671309192200557
+     },
+     "3": {
+      "needs": 1138,
+      "feasible": 0.9270650263620387,
+      "success": 0.8708260105448155
+     },
+     "4": {
+      "needs": 338,
+      "feasible": 0.9467455621301775,
+      "success": 0.8520710059171598
+     }
+    },
+    "elective_credits_mean": 5.004248245289989,
+    "required_early_periods_mean": 1.7419652752124122,
+    "required_late_periods_mean": 1.8633173254525304,
+    "early_periods_mean": 2.1233838197266346,
+    "late_periods_mean": 2.577946065755449,
+    "days_on_campus_mean": 4.910417436276321,
+    "seconds": 3.8
+   }
+  ],
+  "BR": [
+   {
+    "students": 5414,
+    "retake_students": 1678,
+    "retake_needs": 2204,
+    "retake_feasible_rate": 0.9251361161524501,
+    "retake_success_rate": 0.8570780399274047,
+    "retake_success_given_feasible": 0.9264345267287887,
+    "retake_students_all_ok": 0.8182359952324195,
+    "retake_by_grade": {
+     "2": {
+      "needs": 770,
+      "feasible": 0.8727272727272727,
+      "success": 0.7831168831168831
+     },
+     "3": {
+      "needs": 1123,
+      "feasible": 0.9590382902938558,
+      "success": 0.9011576135351737
+     },
+     "4": {
+      "needs": 311,
+      "feasible": 0.932475884244373,
+      "success": 0.8810289389067524
+     }
+    },
+    "elective_credits_mean": 5.061507203546361,
+    "required_early_periods_mean": 1.837827853712597,
+    "required_late_periods_mean": 2.1878463243442927,
+    "early_periods_mean": 2.2076099002585887,
+    "late_periods_mean": 2.8819726634650906,
+    "days_on_campus_mean": 4.911710380495013,
+    "seconds": 3.9
+   },
+   {
+    "students": 5414,
+    "retake_students": 1620,
+    "retake_needs": 2171,
+    "retake_feasible_rate": 0.9180101335789959,
+    "retake_success_rate": 0.8489175495163519,
+    "retake_success_given_feasible": 0.9247365780230807,
+    "retake_students_all_ok": 0.8104938271604938,
+    "retake_by_grade": {
+     "2": {
+      "needs": 713,
+      "feasible": 0.8499298737727911,
+      "success": 0.7671809256661991
+     },
+     "3": {
+      "needs": 1101,
+      "feasible": 0.9564032697547684,
+      "success": 0.8910081743869209
+     },
+     "4": {
+      "needs": 357,
+      "feasible": 0.9355742296918768,
+      "success": 0.8823529411764706
+     }
+    },
+    "elective_credits_mean": 5.01773180642778,
+    "required_early_periods_mean": 1.837827853712597,
+    "required_late_periods_mean": 2.1878463243442927,
+    "early_periods_mean": 2.218507572958995,
+    "late_periods_mean": 2.869966752862948,
+    "days_on_campus_mean": 4.911895086811969,
+    "seconds": 3.6
+   },
+   {
+    "students": 5414,
+    "retake_students": 1610,
+    "retake_needs": 2154,
+    "retake_feasible_rate": 0.9224698235840297,
+    "retake_success_rate": 0.8472609099350047,
+    "retake_success_given_feasible": 0.9184700553598389,
+    "retake_students_all_ok": 0.8049689440993789,
+    "retake_by_grade": {
+     "2": {
+      "needs": 690,
+      "feasible": 0.8710144927536232,
+      "success": 0.7913043478260869
+     },
+     "3": {
+      "needs": 1097,
+      "feasible": 0.9525979945305378,
+      "success": 0.877848678213309
+     },
+     "4": {
+      "needs": 367,
+      "feasible": 0.9291553133514986,
+      "success": 0.8610354223433242
+     }
+    },
+    "elective_credits_mean": 5.055411895086812,
+    "required_early_periods_mean": 1.837827853712597,
+    "required_late_periods_mean": 2.1878463243442927,
+    "early_periods_mean": 2.212966383450314,
+    "late_periods_mean": 2.903398596231991,
+    "days_on_campus_mean": 4.911710380495013,
+    "seconds": 4.0
+   },
+   {
+    "students": 5414,
+    "retake_students": 1674,
+    "retake_needs": 2223,
+    "retake_feasible_rate": 0.9289248762932973,
+    "retake_success_rate": 0.857399910031489,
+    "retake_success_given_feasible": 0.9230024213075061,
+    "retake_students_all_ok": 0.8201911589008363,
+    "retake_by_grade": {
+     "2": {
+      "needs": 791,
+      "feasible": 0.9077117572692794,
+      "success": 0.8027812895069533
+     },
+     "3": {
+      "needs": 1090,
+      "feasible": 0.9486238532110092,
+      "success": 0.8963302752293578
+     },
+     "4": {
+      "needs": 342,
+      "feasible": 0.9152046783625731,
+      "success": 0.8596491228070176
+     }
+    },
+    "elective_credits_mean": 5.005171776874769,
+    "required_early_periods_mean": 1.837827853712597,
+    "required_late_periods_mean": 2.1878463243442927,
+    "early_periods_mean": 2.2057628370890283,
+    "late_periods_mean": 2.869597340229036,
+    "days_on_campus_mean": 4.9128186183967495,
+    "seconds": 3.9
+   },
+   {
+    "students": 5414,
+    "retake_students": 1651,
+    "retake_needs": 2194,
+    "retake_feasible_rate": 0.9088422971741112,
+    "retake_success_rate": 0.8340929808568824,
+    "retake_success_given_feasible": 0.917753259779338,
+    "retake_students_all_ok": 0.7867958812840703,
+    "retake_by_grade": {
+     "2": {
+      "needs": 718,
+      "feasible": 0.8398328690807799,
+      "success": 0.7437325905292479
+     },
+     "3": {
+      "needs": 1138,
+      "feasible": 0.9437609841827768,
+      "success": 0.8796133567662566
+     },
+     "4": {
+      "needs": 338,
+      "feasible": 0.9378698224852071,
+      "success": 0.8727810650887574
+     }
+    },
+    "elective_credits_mean": 5.02475064647211,
+    "required_early_periods_mean": 1.837827853712597,
+    "required_late_periods_mean": 2.1878463243442927,
+    "early_periods_mean": 2.2103804950129295,
+    "late_periods_mean": 2.865533801256003,
+    "days_on_campus_mean": 4.9126339120797935,
+    "seconds": 3.9
+   }
+  ]
+ }
+}

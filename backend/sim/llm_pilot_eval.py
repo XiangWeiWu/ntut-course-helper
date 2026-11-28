@@ -78,6 +78,28 @@ def score(full, ranks: dict[int, list[str]], name: str) -> dict:
     }
 
 
+def rum_noisy(full, draws=2) -> dict:
+    """RUM 加上 Gumbel 雜訊的兩次抽樣（模擬中實際使用的版本），作為「同一模型重抽一次」一致度的參考。"""
+    from backend.config import CURRENT_TERM
+    from backend.ingest.load import load_term
+    from .calibrate import load_alpha
+    from .population import generate
+    from .utility import Betas, elective_pool
+    cs = list(load_term(*CURRENT_TERM))
+    st = {s.sid: s for s in generate(cs, np.random.default_rng(0), 1.0)}      # 與試驗輸入相同的母體
+    pool, b = elective_pool(cs, load_alpha(*CURRENT_TERM)), Betas()
+    rng = np.random.default_rng(11)
+    out = {}
+    for k in range(draws):
+        out[f"RUM_noise_{k + 1}"] = r = {}
+        for p in full:
+            v = pool.systematic(st[p["sid"]], b)
+            ids = [c["id"] for c in p["candidates"]]
+            u = [v[pool.index[i]] + b.noise * rng.gumbel() for i in ids]
+            r[p["sid"]] = [ids[j] for j in np.argsort(u)[::-1] if u[j] > b.outside][:8]
+    return out
+
+
 def jaccard(a, b, k=5):
     A, B = set(a[:k]), set(b[:k])
     return len(A & B) / len(A | B) if A | B else 1.0
@@ -86,7 +108,8 @@ def jaccard(a, b, k=5):
 def main():
     full = json.loads((D / "pilot_input_full.json").read_text(encoding="utf-8"))
     models = {"RUM": {p["sid"]: p["rum_rank"][:8] for p in full}}
-    for m in ("haiku", "sonnet"):
+    models.update(rum_noisy(full))
+    for m in ("haiku", "sonnet", "haiku_2", "sonnet_2"):
         f = D / f"pilot_{m}.json"
         if f.exists():
             models[m] = {int(x["sid"]): [str(i) for i in x["ranking"]] for x in json.loads(f.read_text(encoding="utf-8"))}
