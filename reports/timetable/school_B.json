@@ -1,17 +1,21 @@
 {
  "scenario": "B",
  "status": "FEASIBLE+LNS",
- "seconds": 1194.2,
- "model_objective": 1362.21,
- "lns_gain": 5.41,
- "objective_after_lns": 1356.8,
- "checker_objective_sum": 1356.95,
+ "seconds": 1183.8,
+ "model_objective": 1379.22,
+ "lns_gain": 5.35,
+ "objective_after_lns": 1373.87,
+ "checker_objective_sum": 1374.04,
  "school_new_conflicts": {
   "teacher": 0,
   "room": 0,
-  "moved_courses": 455,
-  "checked_courses": 455,
+  "moved_courses": 445,
+  "checked_courses": 736,
   "examples": []
  },
- "hinted_units": 468
+ "hinted_units": 437,
+ "bound": 893.69,
+ "keep_option": true,
+ "keep_option_constraints": 693,
+ "elective_overlaps_new": 17
 }
