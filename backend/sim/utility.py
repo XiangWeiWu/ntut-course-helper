@@ -21,8 +21,8 @@ from .population import Student
 class Betas:
     interest: float = 1.0
     grade_match: float = 0.6
-    early: float = 1.0
-    evening: float = 1.0
+    early: float = 0.14            # 由歷年資料估計（time_pref：同課同師換到第 1 節，每節修課人數 −5.5%，p≈0.04）；原假設 1.0
+    evening: float = 1.0           # 假設：組內估計不顯著（±4.5%），但晚間課的日間生明顯少（平均 22 vs 56 人），保留
     english: float = 1.0
     general_ed: float = 0.3        # 通識/博雅基準吸引力
     cross_dept: float = 1.5        # 選他系課的額外成本（無資料可估，屬先驗假設；見敏感度分析）
