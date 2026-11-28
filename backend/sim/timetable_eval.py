@@ -12,7 +12,7 @@
    名額：該班名額 − 模擬中預排的本班人數（至少 0），可加簽；另有 unlimited（只看課表是否允許）。
 3. 共同隨機數：母體與重修需求、效用雜訊、選課過程各用獨立亂數流；各方案用同一個 seed
    → 同一批學生、同樣的重修需求，差異只來自課表（選課過程的事件順序仍會不同）。
-4. 生活品質：每位學生最終課表的第 1 節節數、晚間節數（第 9 節與 A–D）、到校天數；必修另計。
+4. 生活品質：每位學生最終課表的第 1 節節數、晚間（A–D）節數、第 9 節節數、到校天數；必修另計。
 
 python -m backend.sim.timetable_eval --seeds 3 [--base-p 0.05] [--capacity remaining|unlimited]
 輸出：reports/sim_timetable/eval_{capacity}_p{base_p}.json
@@ -45,7 +45,7 @@ REPORTS = ROOT / "reports" / "timetable"
 OUT = ROOT / "reports" / "sim_timetable"
 SCENARIOS = ["現況", "A", "B", "AR", "BR"]
 RETAKE_U = 10.0                # 重修的基本效用（選修校準後約 −3～3，保留效用 0）
-LATE = set("9ABCD")
+EVENING = set("ABCD")       # 晚間（18:00 後）；第 9 節（17:10）另計
 
 
 def plan_courses(courses, sc: str, report_dir=REPORTS) -> list:
@@ -130,7 +130,7 @@ def run_eval_once(courses, sc: str, seed: int, base_p=0.05, capacity="remaining"
             for cid, e in zip(ids, g):
                 sl = slots_of(by_id[cid].mask)
                 v = (RETAKE_U - betas.early * s.early_aversion * sum(p == "1" for _, p in sl) / 2
-                     - betas.evening * s.evening_aversion * sum(p in LATE for _, p in sl) / 2 + betas.noise * e)
+                     - betas.evening * s.evening_aversion * sum(p in EVENING for _, p in sl) / 2 + betas.noise * e)
                 wl.append((cid, float(v)))
             extra += max(by_id[i].credit for i in ids)
         wishlists[s.sid] = sorted(wl, key=lambda x: -x[1])
@@ -143,7 +143,7 @@ def summarize_eval(students, needs, out, seats, base_masks, by_id, secs) -> dict
     n_need = n_feas = n_got = 0
     st_all, st_need = 0, 0
     by_grade = defaultdict(lambda: [0, 0, 0])             # 年級 → [需求, 課表可行, 取得]
-    early_req = late_req = early_all = late_all = days_all = 0
+    early_req = late_req = p9_req = early_all = late_all = days_all = 0
     elect_cr = 0.0
     for s in students:
         held = out.enrolled[s.sid]
@@ -169,9 +169,10 @@ def summarize_eval(students, needs, out, seats, base_masks, by_id, secs) -> dict
             m |= seats[h].mask
         sl_req, sl = slots_of(base_masks[s.sid]), slots_of(m)
         early_req += sum(p == "1" for _, p in sl_req)
-        late_req += sum(p in LATE for _, p in sl_req)
+        late_req += sum(p in EVENING for _, p in sl_req)
+        p9_req += sum(p == "9" for _, p in sl_req)
         early_all += sum(p == "1" for _, p in sl)
-        late_all += sum(p in LATE for _, p in sl)
+        late_all += sum(p in EVENING for _, p in sl)
         days_all += len({d for d, _ in sl})
     N = max(len(students), 1)
     return {
@@ -183,8 +184,9 @@ def summarize_eval(students, needs, out, seats, base_masks, by_id, secs) -> dict
         "retake_by_grade": {g: {"needs": a, "feasible": b / max(a, 1), "success": c / max(a, 1)}
                             for g, (a, b, c) in sorted(by_grade.items())},
         "elective_credits_mean": elect_cr / N,
-        "required_early_periods_mean": early_req / N, "required_late_periods_mean": late_req / N,
-        "early_periods_mean": early_all / N, "late_periods_mean": late_all / N, "days_on_campus_mean": days_all / N,
+        "required_early_periods_mean": early_req / N, "required_evening_periods_mean": late_req / N,
+        "required_p9_periods_mean": p9_req / N,
+        "early_periods_mean": early_all / N, "evening_periods_mean": late_all / N, "days_on_campus_mean": days_all / N,
     }
 
 
