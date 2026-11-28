@@ -1,0 +1,53 @@
+{
+ "stat": {
+  "invalid_ids": 34,
+  "students_with_output": 5414,
+  "students_total": 5414,
+  "missing": 0,
+  "empty": 408
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "courses": 451,
+ "spearman_vs_actual": {
+  "LLM": -0.22089785372683676,
+  "RUM（去年校準）": 0.4821973037309367
+ },
+ "seen_courses": 290,
+ "spearman_vs_actual_seen": {
+  "LLM": -0.30397368980655454,
+  "RUM（去年校準）": 0.5278726995444093,
+  "沿用去年人數": 0.8335301524234906
+ },
+ "total_enrolled": {
+  "LLM": 11169.0,
+  "RUM": 11662.666666666666,
+  "實際（大學部＋其他）": 20197
+ },
+ "llm_choice_stats": {
+  "mean_listed": 5.584780199482823,
+  "first_choice_general_share": 0.05253695565321614
+ },
+ "by_category": {
+  "系所選修": {
+   "courses": 302,
+   "spearman_LLM": 0.26389543160692475,
+   "spearman_RUM": 0.40583863646022195,
+   "total_LLM": 10066.333333333334,
+   "total_RUM": 7313.0,
+   "total_actual": 11367
+  },
+  "通識／博雅": {
+   "courses": 149,
+   "spearman_LLM": -0.06400123194323935,
+   "spearman_RUM": 0.6051329578881032,
+   "total_LLM": 1102.6666666666667,
+   "total_RUM": 4349.666666666667,
+   "total_actual": 8830
+  }
+ },
+ "exposure_vs_actual_spearman": 0.4640329068063363
+}

@@ -12,7 +12,7 @@ type Cand = { id: string; 課名: string; 開課: string; 時間: string; 學分
 type LStudent = { sid: number; profile: Record<string, any>; candidates: Cand[]; people: Record<string, number>;
   ranks: Record<string, string[]>; reasons: Record<string, string> };
 type Boot = { mean: number; ci95: [number, number] };
-type LLM = { students: LStudent[]; scores: any[]; agreement: Record<string, Boot | number> };
+type LLM = { students: LStudent[]; scores: any[]; agreement: Record<string, Boot | number>; population?: any; time_pref?: any };
 
 const SC = ["現況", "A", "B", "AR", "BR"];
 const SC_NAME: Record<string, string> = { 現況: "現況", A: "A 少改動", B: "B 大改動", AR: "AR 少改動＋換教室", BR: "BR 大改動＋換教室" };
@@ -42,6 +42,8 @@ export default function Agents() {
         {!tt && !err && <p className="muted">載入中…</p>}
         {tt && <TimetablePart tt={tt} />}
       </section>
+      {llm?.time_pref && <TimePrefPart tp={llm.time_pref} />}
+      {llm?.population && <PopulationPart pop={llm.population} />}
       {llm && <LLMPart llm={llm} />}
     </div>
   );
@@ -186,6 +188,66 @@ function LLMPart({ llm }: { llm: LLM }) {
         </table></div>
         <p className="muted">數字＝該模型的志願順位（1＝最想選）；空白＝沒有選。</p>
       </>}
+    </section>
+  );
+}
+
+function TimePrefPart({ tp }: { tp: any }) {
+  const m = tp.main;
+  return (
+    <section className="card">
+      <h2>學生的時段偏好：由歷年資料估計</h2>
+      <p className="note">
+        自然實驗：同一門課、同一位老師換了時段，修課人數怎麼變（雙向固定效果，{m.n_terms} 學期、{m.n_courses} 門課、
+        其中 {m.courses_with_time_change} 門換過時段）。只用選修與通識（必修是預排的，時段不影響人數）。
+      </p>
+      <div className="scroll"><table>
+        <thead><tr><th>每多一節排在</th><th className="num">修課人數變化</th><th className="num">標準誤</th></tr></thead>
+        <tbody>{Object.entries(m.coef).map(([k, v]: [string, any]) => <tr key={k}><td>{k}</td>
+          <td className={`num ${Math.abs(v.beta) > 1.96 * v.se ? "warn" : ""}`}>{v.pct_per_period.toFixed(1)}%</td>
+          <td className="num muted">±{(v.se * 100).toFixed(1)}%</td></tr>)}</tbody>
+      </table></div>
+      <p className="muted">
+        只有早八顯著（約 −5.5%／節）；模擬原本假設的早八厭惡（約 −33%／節）明顯高估，已改用資料估計值。
+        晚間的組內估計不顯著，但晚間課的日間生明顯較少，保留原假設。限制：換時段不是隨機的、滿額課的人數被名額截斷。
+      </p>
+    </section>
+  );
+}
+
+function PopulationPart({ pop }: { pop: any }) {
+  const st = pop.stat, cat = pop.by_category ?? {};
+  const f = (x: number) => (x == null ? "—" : x.toFixed(2));
+  return (
+    <section className="card">
+      <h2>全母體 Haiku 代理人：{st.students_total.toLocaleString()} 位模擬學生</h2>
+      <p className="note">
+        每位模擬學生的候選選修（不與必修衝堂，平均約 20 門）交給 Haiku，站在學生立場排志願（共 55 批），再跑北科選課機制，
+        把各課選上人數與 115-1 實際人數比較。對照：隨機效用模型（同樣的候選課，參數由去年校準，同樣沒看過今年人數）與「沿用去年人數」。
+      </p>
+      <div className="row">
+        <span className="stat"><div className="v">{(st.students_with_output).toLocaleString()}</div><div className="k">有輸出的學生（缺 {st.missing}）</div></span>
+        <span className="stat"><div className="v">{st.invalid_ids}</div><div className="k">無效課號（已剔除）</div></span>
+        <span className="stat"><div className="v">{(pop.llm_choice_stats.first_choice_general_share * 100).toFixed(1)}%</div><div className="k">第一志願是通識的比例</div></span>
+      </div>
+      <div className="scroll"><table>
+        <thead><tr><th>與實際人數的等級相關（Spearman）</th><th className="num">Haiku 代理人</th><th className="num">隨機效用模型</th><th className="num">沿用去年人數</th></tr></thead>
+        <tbody>
+          <tr><td>全部 {pop.courses} 門</td><td className="num warn">{f(pop.spearman_vs_actual.LLM)}</td><td className="num">{f(pop.spearman_vs_actual["RUM（去年校準）"])}</td><td className="num">—</td></tr>
+          <tr><td>去年開過的 {pop.seen_courses} 門</td><td className="num warn">{f(pop.spearman_vs_actual_seen.LLM)}</td><td className="num">{f(pop.spearman_vs_actual_seen["RUM（去年校準）"])}</td><td className="num good">{f(pop.spearman_vs_actual_seen["沿用去年人數"])}</td></tr>
+          {Object.entries(cat).map(([k, v]: [string, any]) => <tr key={k}><td>{k}（{v.courses} 門）</td><td className="num">{f(v.spearman_LLM)}</td><td className="num">{f(v.spearman_RUM)}</td><td className="num">—</td></tr>)}
+        </tbody>
+      </table></div>
+      <div className="scroll"><table>
+        <thead><tr><th>選上總人數</th><th className="num">Haiku</th><th className="num">隨機效用模型</th><th className="num">實際（含研究所、他部）</th></tr></thead>
+        <tbody>{Object.entries(cat).map(([k, v]: [string, any]) => <tr key={k}><td>{k}</td><td className="num">{Math.round(v.total_LLM).toLocaleString()}</td>
+          <td className="num">{Math.round(v.total_RUM).toLocaleString()}</td><td className="num">{v.total_actual.toLocaleString()}</td></tr>)}</tbody>
+      </table></div>
+      <p className="muted">
+        負相關來自組成：Haiku 幾乎不選通識（第一志願只有約 5% 是通識），但通識是實際上人數最多的課（學生要修滿通識學分才能畢業）。
+        提示中沒有提到畢業的通識學分要求，Haiku 也不知道北科哪些課熱門，所以在「哪門課人多」的預測上明顯輸給經人數校準的模型與「沿用去年人數」。
+        在系所選修之內 Haiku 有正相關（0.26），但仍低於隨機效用模型（0.41）。候選課是抽樣的，模擬人數會系統性偏低，請看相關而非絕對人數。
+      </p>
     </section>
   );
 }

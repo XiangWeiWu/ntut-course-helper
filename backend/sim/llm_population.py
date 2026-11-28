@@ -179,7 +179,17 @@ def evaluate(seeds=(0, 1, 2)) -> dict:
                                       "沿用去年人數": sp([r["base"] for r in seen], [r["obs"] for r in seen])}
     res["total_enrolled"] = {"LLM": sum(r["llm"] for r in rows), "RUM": sum(r["rum"] for r in rows),
                              "實際（大學部＋其他）": sum(obs)}
-    res["llm_choice_stats"] = {"mean_listed": float(np.mean([len(v) for v in ranks.values()])) if ranks else 0}
+    res["llm_choice_stats"] = {"mean_listed": float(np.mean([len(v) for v in ranks.values()])) if ranks else 0,
+                               "first_choice_general_share": float(np.mean([pool.feats[pool.index[r[0]]].general
+                                                                            for r in ranks.values() if r]))}
+    res["by_category"] = {}
+    for name, g in (("系所選修", False), ("通識／博雅", True)):
+        sub = [r for r in rows if r["general"] == g]
+        res["by_category"][name] = {"courses": len(sub), "spearman_LLM": sp([r["llm"] for r in sub], [r["obs"] for r in sub]),
+                                    "spearman_RUM": sp([r["rum"] for r in sub], [r["obs"] for r in sub]),
+                                    "total_LLM": sum(r["llm"] for r in sub), "total_RUM": sum(r["rum"] for r in sub),
+                                    "total_actual": sum(r["obs"] for r in sub)}
+    res["exposure_vs_actual_spearman"] = sp([r["in_lists"] for r in rows], obs)   # 候選清單抽樣本身與實際人數的相關
     (D / "evaluation.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
     (D / "evaluation_courses.json").write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(res, ensure_ascii=False, indent=1))

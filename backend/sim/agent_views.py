@@ -91,4 +91,9 @@ def llm_view() -> dict | None:
         students.append({"sid": s, "profile": p["profile"], "candidates": p["candidates"], "people": p["people"],
                          "ranks": {"RUM": p["rum_rank"][:8], **{m: models[m].get(s, []) for m in models}},
                          "reasons": {m: reasons[m].get(s, "") for m in reasons}})
-    return {"students": students, "scores": scores.get("scores", []), "agreement": agree}
+    pop = ROOT / "reports" / "sim_llm_pop" / "evaluation.json"
+    population = json.loads(pop.read_text(encoding="utf-8")) if pop.exists() else None
+    tp = ROOT / "reports" / "sim_timetable" / "time_pref.json"
+    time_pref = json.loads(tp.read_text(encoding="utf-8")) if tp.exists() else None
+    return {"students": students, "scores": scores.get("scores", []), "agreement": agree,
+            "population": population, "time_pref": time_pref}
