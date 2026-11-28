@@ -500,3 +500,21 @@ def test_keep_option_guarantees_one_free_retake_section():
         x = next(u for _, us in groups for u in us if u.ids == ["3"])
         assert r["status"] in ("OPTIMAL", "FEASIBLE")
         assert (r["new_time"][x.uid].get("tue") == ["1", "2"]) is expect_tue, (keep, r["new_time"][x.uid])
+
+
+def test_required_edge_period_penalty(monkeypatch):
+    """必修排在第 1 節：W_EDGE 夠大時會搬離第 1／9 節，模型與獨立檢查器的目標值一致；W_EDGE=0 時沒有理由搬。"""
+    from backend.timetable import optimize
+    cs = [
+        _c("1", "三年級必修", ["測試三"], "●", {"mon": ["1", "2"]}, "甲", "R1"),
+        _c("2", "他系課", ["其他二"], "★", {"tue": ["3", "4"]}, "乙", "R9"),
+    ]
+    monkeypatch.setattr(optimize, "W_EDGE", 0.0)
+    r = report("測試", cs, "B", 10)
+    assert not any(m["name"] == "三年級必修" for m in r["moves"])
+    monkeypatch.setattr(optimize, "W_EDGE", 1.0)
+    r = report("測試", cs, "B", 10)
+    mv = [m for m in r["moves"] if m["name"] == "三年級必修"]
+    assert mv and "1" not in mv[0]["to"][1:] and "9" not in mv[0]["to"][1:]
+    assert r["after"]["required_edge_periods"] == 0 < r["before"]["required_edge_periods"]
+    assert abs(r["model_objective"] - r["checker_objective"]) < 0.05

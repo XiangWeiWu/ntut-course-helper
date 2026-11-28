@@ -89,12 +89,14 @@ def evaluate(units: list[Unit], times: dict[str, dict], movable: set[str], pairs
             else:
                 same += p.weight
     moved_periods = 0
-    p1 = 0
+    p1 = edge = 0
     for uid in movable:
         u = U[uid]
         if uid in times:
             moved_periods += len(slots(u.time) - slots(times[uid]))   # 原本節次中不再使用的節數
         p1 += sum(1 for sl in S[uid] if sl.endswith("-1"))
+        if u.required:
+            edge += sum(1 for sl in S[uid] if sl.rsplit("-", 1)[1] in _opt.EDGE_PERIODS)
     # 各班每日負擔（獨立計算：直接由班級時段聯集算 load_excess）
     by_class = defaultdict(set)
     for u in units:
@@ -111,7 +113,7 @@ def evaluate(units: list[Unit], times: dict[str, dict], movable: set[str], pairs
                               "daily_excess": ex["daily_excess"],
                               "worst": max(ex["longest_run"].values()), "max_day": max(ex["per_day"].values())})
     total = (retake + same + W_MOVE * moved_periods + W_P1 * p1 + W_LOAD * load_total + W_ROOM_CHANGE * len(RN)
-             + _opt.W_EE * new["elective"])
+             + _opt.W_EE * new["elective"] + _opt.W_EDGE * edge)
     upper_hit = defaultdict(set)
     for p in conflicts:
         if p.kind == "retake":
@@ -127,7 +129,9 @@ def evaluate(units: list[Unit], times: dict[str, dict], movable: set[str], pairs
         "teacher_violations": tv, "room_violations": rv, "class_required_conflicts": cv,
         "elective_overlaps_new": new["elective"], "elective_cap_violations": sum(n > _opt.CAP_EE for n in ee_class.values()),
         "room_changes": len(RN), "room_rule_violations": room_rule,
-        "moved_periods": moved_periods,
+        "moved_periods": moved_periods, "movable_required_edge_periods": edge,
+        "required_edge_periods": sum(1 for u in units if u.required for sl in S[u.uid]
+                                     if sl.rsplit("-", 1)[1] in _opt.EDGE_PERIODS),
         "class_load_excess": load_total, "class_load": load_rows,
         "upper_affected": {g: f"{len(upper_hit[g])}/{len(upper_all[g])}" for g in sorted(upper_all) if g >= 2},
         "_conflicts": conflicts,

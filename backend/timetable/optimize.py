@@ -9,6 +9,7 @@
        w(u)=2（u 為必修，重修生兩門都得修）或 1（選修）；k(l)＝全校同名課的不同時段數（可改選他班）
 +  Σ 同年級選修 × 同班必修衝堂 × 0.5（只剩現況就有的重疊；新增的已是硬限制）
 +  W_EE × 新增的同班選修×選修重疊組數
++  W_EDGE × 可搬必修排在第 1／9 節的節數（學習與生活品質：太早、太晚的必修）
 +  0.15 × 原本的上課節次中「不再使用」的節數（搬動量） + 0.05 × 可搬課排在第 1 節的節數
 +  0.3 × 各班每日負擔超出節數：把「開給該班的所有課」的時段聯集視為該班學生可能面對的最重負擔，
        連續超過 3 節、每天超過 6 節的部分扣分（定義見 backend/domain/load.py；依據見 README）
@@ -33,6 +34,8 @@ W_SAME, W_MOVE, W_P1 = 0.5, 0.15, 0.05
 W_LOAD = 0.3
 W_ROOM_CHANGE = 0.1      # 換教室的小額扣分：能不換就不換
 W_EE, CAP_EE = 1.0, 1    # 同班選修×選修新增重疊：每組扣分、每班最多新增組數（校準見 experiments ee）
+W_EDGE = 0.0             # 可搬的必修排在第 1 節（8:10）或第 9 節（17:10）的每節扣分（校準見 experiments edge）
+EDGE_PERIODS = ("1", "9")
 CLASS_BALANCE = Balance(max_consec=3, max_daily=6)
 SCALE = 100
 
@@ -184,7 +187,8 @@ def solve_units(groups: list[tuple[str, list[Unit]]], courses: list[Course], sce
                 opts.append((o, v))
                 for sl in s:
                     occ[(u.uid, sl)].append(v)
-                obj.append((W_P1 * o.periods.count("1"), v))
+                obj.append((W_P1 * o.periods.count("1")
+                            + (W_EDGE * sum(o.periods.count(p) for p in EDGE_PERIODS) if u.required else 0), v))
             m.AddExactlyOne(v for _, v in opts)
             x[(u.uid, bi)] = opts
         for sl in {k[1] for k in occ if k[0] == u.uid}:

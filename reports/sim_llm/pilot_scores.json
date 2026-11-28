@@ -109,6 +109,50 @@
    ],
    "own_block_position_top5": 0.5149971882692472,
    "popularity_tilt_top5": -0.014843765399998701
+  },
+  {
+   "model": "haiku_2",
+   "students": 38,
+   "empty": 0,
+   "invalid_ids": 0,
+   "n_chosen_mean": 7.578947368421052,
+   "listed_credits_over_budget_median": 2.3958333333333335,
+   "early_response_spearman": [
+    0.151,
+    0.3455
+   ],
+   "evening_response_spearman": [
+    -0.391,
+    0.0115
+   ],
+   "english_averse_chosen_vs_base": [
+    0.02,
+    0.12767905860423362
+   ],
+   "own_block_position_top5": 0.4951776695526695,
+   "popularity_tilt_top5": -0.12781812296399017
+  },
+  {
+   "model": "sonnet_2",
+   "students": 38,
+   "empty": 0,
+   "invalid_ids": 0,
+   "n_chosen_mean": 5.7894736842105265,
+   "listed_credits_over_budget_median": 1.6546762589928057,
+   "early_response_spearman": [
+    -0.079,
+    0.6385
+   ],
+   "evening_response_spearman": [
+    -0.444,
+    0.005
+   ],
+   "english_averse_chosen_vs_base": [
+    0.01,
+    0.12767905860423362
+   ],
+   "own_block_position_top5": 0.4883676592767501,
+   "popularity_tilt_top5": -0.0031698517095528154
   }
  ],
  "agreement_top5_jaccard": {
@@ -116,11 +160,22 @@
   "RUM-RUM_noise_2": 0.513471177944862,
   "RUM-haiku": 0.3861737677527151,
   "RUM-sonnet": 0.3425229741019215,
+  "RUM-haiku_2": 0.3763575605680869,
+  "RUM-sonnet_2": 0.3468045112781955,
   "RUM_noise_1-RUM_noise_2": 0.3904553049289891,
   "RUM_noise_1-haiku": 0.3220551378446115,
   "RUM_noise_1-sonnet": 0.2980889724310776,
+  "RUM_noise_1-haiku_2": 0.31902673350041766,
+  "RUM_noise_1-sonnet_2": 0.27365288220551376,
   "RUM_noise_2-haiku": 0.3279553049289891,
   "RUM_noise_2-sonnet": 0.27730785296574767,
-  "haiku-sonnet": 0.4719820384294067
+  "RUM_noise_2-haiku_2": 0.29793233082706766,
+  "RUM_noise_2-sonnet_2": 0.29323308270676685,
+  "haiku-sonnet": 0.4719820384294067,
+  "haiku-haiku_2": 0.5163533834586465,
+  "haiku-sonnet_2": 0.4439954051796157,
+  "sonnet-haiku_2": 0.45198412698412693,
+  "sonnet-sonnet_2": 0.5916666666666666,
+  "haiku_2-sonnet_2": 0.4342627401837928
  }
 }
