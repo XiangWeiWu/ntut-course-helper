@@ -51,11 +51,15 @@ class Unit:
     movable_time: bool                # 時段型態可搬（平日 1–9 節）
     blocks: list[Block] = field(default_factory=list)
     code: str = ""
+    single_rooms: list[str] = field(default_factory=list)   # 各課號「只登錄一間教室」者的教室（聯集）
 
     @property
     def room_keys(self) -> list[str]:
-        """只有單一教室的課才做教室撞期檢查：多教室的課（講堂＋實驗室）資料沒有標示哪個時段用哪間。"""
-        return self.rooms if len(self.rooms) == 1 else []
+        """教室撞期檢查用的教室：逐課號判斷，只取「該課號只登錄一間教室」者（與 check.school_new_conflicts 一致）。
+        多教室的課號（講堂＋實驗室）資料沒有標示哪個時段用哪間，不檢查。
+        合班場次的各課號可能各有自己的單一教室（例：本班 R1、外生班 R2）→ 兩間都要檢查。
+        注意：換教室只適用 len(rooms) == 1 的場次（見 optimize.solve_units），與此處無關。"""
+        return self.single_rooms
 
     @property
     def grade(self) -> int:
@@ -121,7 +125,8 @@ def dept_units(dept: str, courses: list[Course], prefix: str = "") -> list[Unit]
         blocks = split_blocks(c0.time)
         units.append(Unit(
             uid=f"{prefix}u{i}", ids=[c.id for c in cs], name=c0.name, teachers=list(c0.teachers),
-            rooms=sorted({r for c in cs for r in c.classrooms}), required=any(c.required for c in cs),
+            rooms=sorted({r for c in cs for r in c.classrooms}),
+            single_rooms=sorted({c.classrooms[0] for c in cs if len(c.classrooms) == 1}), required=any(c.required for c in cs),
             grades=sorted({h[1] for h in homes}), classes=sorted({f"{h[0]}{'一二三四五'[h[1]-1]}{h[2]}" for h in homes}),
             time=c0.time, credit=c0.credit, shared=shared, movable_time=blocks is not None,
             blocks=blocks or [], code=c0.code))

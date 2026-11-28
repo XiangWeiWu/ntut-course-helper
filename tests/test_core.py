@@ -168,7 +168,7 @@ def test_solver_same_name_required_courses():
 
 
 # ---------- 系所排課最佳化 ----------
-from backend.timetable.check import evaluate, report
+from backend.timetable.check import build_report, evaluate, report
 from backend.timetable.data import dept_units, split_blocks
 from backend.timetable.optimize import solve_dept
 
@@ -425,6 +425,35 @@ def test_lns_cannot_return_to_slot_taken_by_other_dept():
     r = solve_units([("甲系", units)], mod, "A", 10, hints={units[0].uid: {"wed": ["5", "6"]}}, orig_courses=orig)
     new = r["new_time"][units[0].uid]
     assert new.get("mon") != ["1", "2"]
+
+
+def test_combined_unit_with_two_single_rooms_checks_each_room():
+    """合班場次的兩個課號各有自己的單一教室（R1、R2）。唯一能避開重修衝堂的空檔（週三 5-6），
+    R2 已被他系固定課佔用 → 不可搬去（與全校檢查 school_new_conflicts 一樣逐課號檢查教室）。
+    只換時段（A）與允許換教室（AR）兩種模式都要擋下；拿掉佔用 R2 的課後則應搬去（確認測試有鑑別力）。"""
+    full = {d: ["1", "2", "3", "4", "5", "6", "7", "8", "9"] for d in ["mon", "tue", "thu", "fri"]}
+    full["wed"] = ["1", "2", "3", "4", "7", "8", "9"]
+    base = [
+        _c("1", "微積分", ["測試一"], "●", {"mon": ["1", "2"]}, "甲", "R0"),
+        _c("2", "高等選修 (M)", ["測試三"], "★", {"mon": ["1", "2"]}, "乙", "R1"),
+        _c("3", "高等選修 (V)", ["測試四"], "★", {"mon": ["1", "2"]}, "乙", "R2"),
+        _c("4", "他系課", ["其他二"], "★", full, "乙", "R9"),                       # 乙老師只剩週三 5-6
+    ]
+    blocker = _c("5", "他系課二", ["其他三"], "★", {"wed": ["5", "6"]}, "丙", "R2")   # R2 週三 5-6 被佔
+    u = {x.name: x for x in dept_units("測試", base)}["高等選修 (M)"]
+    assert set(u.ids) == {"2", "3"} and u.rooms == ["R1", "R2"]
+    assert sorted(u.room_keys) == ["R1", "R2"]
+    for sc in ("A", "AR"):
+        free = report("測試", base, sc, 10)
+        assert [m["to"] for m in free["moves"]] == ["三56"], sc                   # 沒被佔用時會搬去
+        cs = base + [blocker]
+        r = solve_dept("測試", cs, sc[0], 10, rooms=sc.endswith("R"))
+        assert u.uid not in r["room_candidates"] and r["new_room"] == {}          # 多教室場次不換教室
+        rep = build_report("測試", r["units"], r, cs, sc)
+        assert not any(m["to"] == "三56" for m in rep["moves"]), sc
+        assert rep["after"]["room_violations"] == 0
+        assert school_new_conflicts(cs, r["units"], r["new_time"], r["new_room"])["room"] == 0
+        assert rep["status"] == "OPTIMAL" and abs(rep["model_objective"] - rep["checker_objective"]) < 0.05
 
 
 def test_elective_cannot_newly_clash_with_own_class_required():

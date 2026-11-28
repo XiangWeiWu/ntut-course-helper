@@ -35,13 +35,14 @@ def evaluate(units: list[Unit], times: dict[str, dict], movable: set[str], pairs
     O = {u.uid: slots(u.time) for u in units}
     U = {u.uid: u for u in units}
     in_units = {i for u in units for i in u.ids}
-    r0 = {u.uid: (u.room_keys[0] if u.room_keys else None) for u in units}
-    r1 = {u.uid: RN.get(u.uid, r0[u.uid]) for u in units}
+    # 教室以集合表示：合班場次的各課號可能各有自己的單一教室；換教室只發生在單一教室的場次（集合變成 {新教室}）
+    r0 = {u.uid: frozenset(u.room_keys) for u in units}
+    r1 = {u.uid: frozenset({RN[u.uid]}) if u.uid in RN else r0[u.uid] for u in units}
     occupants = [(f"u{u.uid}", set(u.teachers), r0[u.uid], r1[u.uid], set(u.classes), u.required, O[u.uid], S[u.uid])
                  for u in units]
     for c in courses:
         if c.mask and c.id not in in_units:
-            rr = c.classrooms[0] if len(c.classrooms) == 1 else None
+            rr = frozenset(c.classrooms) if len(c.classrooms) == 1 else frozenset()
             occupants.append((f"c{c.id}", set(c.teachers), rr, rr, set(), False, slots(c.time), slots(c.time)))
     new = {"teacher": 0, "room": 0, "class": 0}
     seen = set()
@@ -54,9 +55,9 @@ def evaluate(units: list[Unit], times: dict[str, dict], movable: set[str], pairs
             if (S[uid] & now) - (O[uid] & orig):          # 只有原本就重疊的節次 → 不算新增
                 new["teacher"] += bool(set(u.teachers) & ts)
                 new["class"] += bool(set(u.classes) & cl)          # 開給同一班的兩門課（必修或選修）
-            if r1[uid] and r1[uid] == rn:
-                kept = (O[uid] & orig) if (r0[uid] == ro == rn) else set()
-                new["room"] += bool((S[uid] & now) - kept)
+            # 逐間共用教室判斷；只有「原本就同一間、同節次」的重疊可保留
+            new["room"] += any((S[uid] & now) - ((O[uid] & orig) if rm in r0[uid] and rm in ro else set())
+                               for rm in r1[uid] & rn)
     tv, rv, cv = new["teacher"], new["room"], new["class"]
     # 換教室規則（獨立檢查）
     from .rooms import building, catalog, is_restricted
@@ -64,7 +65,11 @@ def evaluate(units: list[Unit], times: dict[str, dict], movable: set[str], pairs
     people = {c.id: c.people for c in courses}
     room_rule = []
     for uid, r in RN.items():
-        u, cur = U[uid], r0[uid]
+        u = U[uid]
+        if len(u.rooms) != 1:                     # 換教室只適用單一教室的場次（多教室的合班不得換）
+            room_rule.append(f"{u.name}：{'/'.join(u.rooms)}→{r}（多教室場次不可換教室）")
+            continue
+        cur = u.rooms[0]
         if is_restricted(u.name, cur):
             ok = r in cat["code_rooms"].get(u.code, [])
         else:

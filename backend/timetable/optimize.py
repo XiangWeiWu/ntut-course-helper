@@ -153,7 +153,7 @@ def solve_units(groups: list[tuple[str, list[Unit]]], courses: list[Course], sce
     R = {}
     if rooms:
         for u in mov:
-            if len(u.rooms) == 1:
+            if len(u.rooms) == 1:                 # 多教室的場次（含各課號各一間的合班）不換教室
                 R[u.uid] = allowed_rooms(u.name, u.code, u.rooms, need[u.uid], cur_rooms)
     use_rooms = not rooms
 
@@ -238,17 +238,21 @@ def solve_units(groups: list[tuple[str, list[Unit]]], courses: list[Course], sce
                 obj.append((W_ROOM_CHANGE, 1 - ry[uid][cand[0]]))
             else:
                 ry[uid] = {cand[0]: 1}
-        for r in {r for cand in R.values() for r in cand}:
-            users = [uid for uid, cand in R.items() if r in cand]
+        # 會搬時段、但不換教室的場次（多教室的合班：各課號各有單一教室）：教室固定，仍須納入每間教室的使用數限制，
+        # 否則 use_rooms=False 時 conflict_neighbors / fixed_blockers 都不檢查它的教室。
+        fixed_room = {u.uid: u.room_keys for u in mov if u.uid not in R and u.room_keys}
+        tracked = set(R) | set(fixed_room)
+        for r in {r for cand in R.values() for r in cand} | {r for ks in fixed_room.values() for r in ks}:
+            users = [uid for uid, cand in R.items() if r in cand] + [uid for uid, ks in fixed_room.items() if r in ks]
             for sl in set().union(*(possible(uid) for uid in users)):
                 orig = orig_occ.get((r, sl), set())
-                base = sum(1 for ss in cur_occ.get((r, sl), set()) if ss not in R)   # 目前固定在這間教室的場次
+                base = sum(1 for ss in cur_occ.get((r, sl), set()) if ss not in tracked)   # 目前固定在這間教室的場次
                 terms = []
                 for uid in users:
                     o = occ.get((uid, sl), [])
                     if not o:
                         continue
-                    yr = ry[uid][r]
+                    yr = ry[uid][r] if uid in ry else 1
                     if isinstance(yr, int):
                         term = sum(o)
                     else:
