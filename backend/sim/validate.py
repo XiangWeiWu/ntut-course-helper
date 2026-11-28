@@ -22,10 +22,12 @@ def spearman(a, b):
     return float(pd.Series(a).rank().corr(pd.Series(b).rank()))
 
 
-def validate(train=None, test=CURRENT_TERM, seeds=3):
+def validate(train=None, test=CURRENT_TERM, seeds=3, betas: Betas | None = None, out_name="validation", save=True):
     train = train or (test[0] - 1, test[1])   # 預設：去年同學期
-    a_train = calibrate(*train, verbose=True)
-    save_alpha(*train, a_train)
+    betas = betas or Betas()
+    a_train = calibrate(*train, betas=betas, verbose=False)
+    if save:
+        save_alpha(*train, a_train)
     code_alpha = alpha_by_code(*train, a_train)
     a_test = transfer(code_alpha, *test)
     courses = list(load_term(*test))
@@ -37,7 +39,7 @@ def validate(train=None, test=CURRENT_TERM, seeds=3):
 
     sims = Counter()
     for sd in range(seeds):
-        cfg = SimConfig(year=test[0], sem=test[1], alpha=a_test, seeds=[sd])
+        cfg = SimConfig(year=test[0], sem=test[1], alpha=a_test, seeds=[sd], betas=betas)
         _, _, ct = run_once(courses, cfg, sd, return_tables=True)
         for r in ct.itertuples():
             sims[r.id] += r.enrolled / seeds
@@ -57,10 +59,11 @@ def validate(train=None, test=CURRENT_TERM, seeds=3):
         "baseline_seen": {"MAE": round(float((seen.baseline - seen.obs).abs().mean()), 2),
                           "spearman": round(spearman(seen.baseline, seen.obs), 3)},
     }
-    out = ROOT / "reports" / "validation.json"
+    rep["betas"] = {k: getattr(betas, k) for k in ("early", "evening", "cross_dept", "interest", "noise")}
+    out = ROOT / "reports" / f"{out_name}.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(rep, ensure_ascii=False, indent=1), encoding="utf-8")
-    df.to_csv(ROOT / "reports" / "validation_courses.csv", index=False, encoding="utf-8-sig")
+    df.to_csv(ROOT / "reports" / f"{out_name}_courses.csv", index=False, encoding="utf-8-sig")
     print(json.dumps(rep, ensure_ascii=False, indent=1))
     return rep
 
